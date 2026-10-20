@@ -856,6 +856,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vllm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU/vLLM与推理Benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1275,6 +1303,9 @@ def chat(request: ChatRequest):
 <li>token数量对应成本和上下文规模。<code>logger.exception()</code> 会在 ERROR 信息之外留下 traceback。</li>
 <li><code>total_duration</code> 代表了整个<code>/chat</code>请求从进入应用到返回结果的总耗时，可以和 api_duration 对比，判断耗时主要来自外部模型还是本地处理。</li>
 </ul>
+<blockquote>
+<p>注（2026-10 更新）：本节展示的是 RAG 接入之前的 <code>/chat</code> 设计。当前版本中 <code>/chat</code> 已改为调用 <code>rag_answer()</code> 编排层：日志只保留请求长度与端到端总耗时，不再记录 token 用量；RAG 各阶段（retrieval / prompt 构建 / 生成）的耗时改为通过响应中的 <code>timing</code> 字段提供给 benchmark 工具（<code>include_timing=true</code> 时返回），而不是写入日志。当前实现见 <a href="../rag/rag-service/">RAG service</a> 一节。</p>
+</blockquote>
 <p>我们会在后续的RAG知识库接入中改装该<code>/chat</code>接口的设计。具体请看<a href="../rag/rag-service/">RAG service</a>一节。</p>
 <hr />
 <h3 id="3">3. 常用命令与排查实践</h3>

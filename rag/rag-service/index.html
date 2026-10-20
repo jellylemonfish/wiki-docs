@@ -880,6 +880,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../vllm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU/vLLM与推理Benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1255,35 +1283,58 @@
 <hr />
 <h3 id="1-rag">1. 将RAG 流程封装</h3>
 <p>我们将之前在<a href="../retrieval/">retrieval篇</a>中实现的知识库检索逻辑封装成一个python 函数，便于在 Fast API 的接口中调用复用同个链路。这样可以保持接口的简洁，同时也方便后续对检索逻辑进行改进。这个便是 RAG 流程内部的编排层 <code>service.py</code>。在<a href="../ingestion/">建库环节</a>，我们也有类似的编排层 <code>build_index.py</code>。</p>
-<pre><code class="language-python">from .retriever import retrieve
-from .prompt import build_rag_prompt
-from .llm import call_deepseek
+<pre><code class="language-python">import time
 
-def extract_source(chunks:list[dict])-&gt;list[str]:
+from .retriever import retrieve
+from .prompt import build_rag_prompt
+from .llm import call_llm
+
+def extract_source(chunks: list[dict]) -&gt; list[str]:
     &quot;&quot;&quot;
     extract an unique list of sources from the retrieved chunks
     &quot;&quot;&quot;
     return list(dict.fromkeys(chunk[&quot;source&quot;] for chunk in chunks))
 
-def rag_answer(query:str)-&gt;dict:
+def rag_answer(query: str) -&gt; dict:
     &quot;&quot;&quot;
-    retrieve relevant chunks for the given query and build a RAG prompt using them.
+    Run the complete RAG pipeline and return answer, sources,
+    and internal timing metrics.
     &quot;&quot;&quot;
-    chunks = retrieve(query)
-    sources = extract_source(chunks)
-    prompt = build_rag_prompt(query, chunks)
+    total_start = time.perf_counter()
 
-    answer = call_deepseek(prompt)
+    # 1. Retrieval
+    retrieval_start = time.perf_counter()
+    chunks = retrieve(query)
+    retrieval_ms = (time.perf_counter() - retrieval_start) * 1000
+
+    # 2. Prompt construction
+    sources = extract_source(chunks)
+    prompt_start = time.perf_counter()
+    prompt = build_rag_prompt(query, chunks)
+    prompt_build_ms = (time.perf_counter() - prompt_start) * 1000
+
+    # 3. Generation
+    generation_start = time.perf_counter()
+    answer = call_llm(prompt)
+    generation_ms = (time.perf_counter() - generation_start) * 1000
+    total_rag_ms = (time.perf_counter() - total_start) * 1000
 
     return {
         &quot;answer&quot;: answer,
         &quot;sources&quot;: sources,
+        &quot;timing&quot;: {
+            &quot;retrieval_ms&quot;: round(retrieval_ms, 3),
+            &quot;prompt_build_ms&quot;: round(prompt_build_ms, 3),
+            &quot;generation_ms&quot;: round(generation_ms, 3),
+            &quot;total_rag_ms&quot;: round(total_rag_ms, 3),
+        },
     }
 </code></pre>
 <p>在这里特别需要注意的是，这里返回的不只是 <code>answer</code>，还包括 <code>sources</code>。同一篇文档可能被拆成多个 chunk，因此先按保留顺序去重，再将来源返回给调用方。这样前端可以展示 source chip，并跳转到对应的 Markdown 文档；后续也可以将来源用于人工核验、evaluation 或回答质量排查。</p>
+<p>另外，当前版本的 <code>rag_answer()</code> 还会返回 <code>timing</code>，记录 retrieval、prompt 构建、生成与整体四个阶段的毫秒耗时。它属于内部观测指标，是否随 <code>/chat</code> 响应返回给调用方由接口层的 <code>include_timing</code> 参数控制（见下文第 4 节）。</p>
 <h3 id="2-llm">2. 改写 llm 调用</h3>
 <p>我们在之前的篇章聊过如何接入LLM，在这里我们把曾经写在fastapi-demo项目的 <code>main.py</code> 中的调用逻辑单独拿出来，重新写成<code>rag/llm.py</code>模块，方便同时被rag项目和fastapi-demo项目复用。为了叙事统一，这部分独立的代码我们写在了 <a href="../../llm-api/">llm api章节</a>中。</p>
-<p>不过我们在这里特别提一下其中的一些和 rag 项目本身有关的设计。我们在上面的<code>service.py</code>部分，我们只调用了 <code>call_deepseek</code> 这个接口，而没有关心具体的实现细节。如果将来我们更换了 LLM 提供商，只需要修改 <code>rag/llm.py</code> 模块，而不需要改动 <code>service.py</code> 中的业务逻辑。HTTP请求、鉴权和响应只保留在<code>llm.py</code>模块中。</p>
+<p>不过我们在这里特别提一下其中的一些和 rag 项目本身有关的设计。我们在上面的<code>service.py</code>部分，只调用了 <code>call_llm</code> 这一个接口，而没有关心具体的实现细节。如果要更换 LLM 提供商，只需要修改 <code>rag/llm.py</code> 模块，而不需要改动 <code>service.py</code> 中的业务逻辑。HTTP请求、鉴权和响应只保留在<code>llm.py</code>模块中。这个设计在后来接入自建 vLLM 后端时得到了验证：<code>llm.py</code> 现在通过 <code>LLM_PROVIDER</code> 环境变量在 DeepSeek 与 vLLM 之间分发（见 <a href="../../llm-api/">llm api章节</a>），<code>service.py</code> 的代码一行都没有改动。</p>
 <p>因为我们把 LLM 调用封装在 <code>rag/llm.py</code> 这里了，为了保证 fastapi-demo 服务本身的运作，我们需要做两件事情：</p>
 <ol>
 <li>把 <code>rag/</code> 组织成 python package。这样，处于 rag 项目外部的 fastapi-demo 项目也可以去复用 <code>rag/</code> 下的 python 函数。</li>
@@ -1305,11 +1356,11 @@ from .retriever import retrieve
     query = &quot;GitHub Actions 在这个项目里做了什么？&quot;
     print(rag_answer(query))
 </code></pre>
-<p>我们会在terminal看到对应的执行结果。现在，我们可以在fastapi-demo 项目通过 <code>from rag.llm import call_deepseek</code> 的方式去引用 <code>rag/llm.py</code> 中的函数了。</p>
+<p>我们会在terminal看到对应的执行结果（当前版本中该测试块已注释，需要时可取消注释再从根目录执行）。现在，fastapi-demo 的 <code>main.py</code> 通过 <code>from rag.service import rag_answer</code> 直接使用编排好的完整 RAG 流程，LLM 调用则收敛在 <code>rag/llm.py</code> 的 <code>call_llm()</code> 中。</p>
 <h3 id="4-fastapi-chat">4. 接入 FASTAPI <code>/chat</code></h3>
 <p>我们的目的是，在fastapi-demo 接入 rag 时，尽可能地保留<a href="../../logging/#2-fastapi-应用日志设计">原本的请求和响应形状</a>的稳定。前端继续发送的格式不变。服务端，则在原有的<code>answer</code>字段之外怎加 source。</p>
 <details>
-<summary> 现在版本的fastapi-demo 的主程序 main.py，但除了调用了rag之外没有其他变化 </summary>
+<summary> 当前版本的 fastapi-demo 主程序 main.py </summary>
 
 
 <pre><code class="language-python">
@@ -1338,6 +1389,7 @@ app.add_middleware(
 
 class ChatRequest(BaseModel):
     message:str
+    include_timing: bool = False
 
 @app.get(&quot;/&quot;)
 def read_root():
@@ -1348,22 +1400,27 @@ def chat(request: ChatRequest):
     if not request.message.strip():
         return {&quot;answer&quot;: &quot;Message cannot be empty.&quot;, &quot;sources&quot;: []}
     # log the info of message
-    start_time = time.time()
+    start_time = time.perf_counter()
     request_time = datetime.now().strftime(&quot;%Y-%m-%d %H:%M:%S&quot;)
-    # we donot need to record user original message 
+    # do not log the original user message
     logger.info(f&quot;request received length={len(request.message)}&quot;)
 
     try:
         result = rag_answer(request.message) # 调用 rag 服务获取回答和来源
-        latency = time.time() - start_time
+        latency = time.perf_counter() - start_time
         logger.info(
             f&quot;request_time={request_time}, total_duration={latency:.2f}s&quot;
         )
+
+        # Normal web users do not receive internal timing metrics
+        if not request.include_timing:
+            result.pop(&quot;timing&quot;, None)
+
         return result
 
     # catch any exception
     except Exception:
-        latency = time.time() - start_time
+        latency = time.perf_counter() - start_time
         logger.exception(
             f&quot;RAG request failed. request_time={request_time}, total_duration={latency:.2f}s&quot;
         )
@@ -1382,8 +1439,52 @@ def health_check():
 <ul>
 <li>日志记录请求长度而非用户原文，避免将用户输入直接写入服务器日志</li>
 <li>正常请求记录总耗时</li>
-<li>失败请求通过 <code>logger.exception()</code> 保留完整 traceback。当前 latency 是端到端耗时，包含 query embedding、Chroma 检索、构建 prompt 和外部 LLM API 调用。</li>
+<li>失败请求通过 <code>logger.exception()</code> 保留完整 traceback。当前 latency 是端到端耗时，包含 query embedding、Chroma 检索、构建 prompt 和 LLM 调用（DeepSeek 或 vLLM 后端）。</li>
+<li><code>include_timing</code> 是后来为 benchmark 加入的字段：默认 <code>false</code>，普通前端用户不会收到内部计时；只有显式传 <code>true</code> 时（例如 <code>benchmark/run_rag_bench.py</code>），响应中才保留 <code>timing</code> 字段。</li>
 </ul>
+<p>当前版本的 <code>/chat</code> 接口契约如下：</p>
+<table>
+<thead>
+<tr>
+<th>方向</th>
+<th>字段</th>
+<th>类型</th>
+<th>说明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>请求</td>
+<td><code>message</code></td>
+<td>string</td>
+<td>用户问题，必填；空字符串直接返回提示，不进入 RAG 流程</td>
+</tr>
+<tr>
+<td>请求</td>
+<td><code>include_timing</code></td>
+<td>bool</td>
+<td>可选，默认 <code>false</code>；为 <code>true</code> 时响应附带内部计时</td>
+</tr>
+<tr>
+<td>响应</td>
+<td><code>answer</code></td>
+<td>string</td>
+<td>LLM 基于检索上下文生成的回答</td>
+</tr>
+<tr>
+<td>响应</td>
+<td><code>sources</code></td>
+<td>list[string]</td>
+<td>检索到的 chunk 去重后的来源文档列表</td>
+</tr>
+<tr>
+<td>响应</td>
+<td><code>timing</code></td>
+<td>object</td>
+<td>仅 <code>include_timing=true</code> 时返回，含 <code>retrieval_ms</code>、<code>prompt_build_ms</code>、<code>generation_ms</code>、<code>total_rag_ms</code> 四项毫秒耗时</td>
+</tr>
+</tbody>
+</table>
 <p>前端收到响应后，将展示<code>answer</code>， 并将 <code>source</code> 渲染称可以跳转的 source chip。Chat UI 的具体演变和前端实现记录在 <a href="../../chat-ui/">chat-ui</a>部分中，本节就不重复展开了。</p>
 <h3 id="5">5. 部署自动化</h3>
 <p>在实际生产环境中，我们希望能有一个自动动作，将代码更新、依赖同步、索引重建与服务重启串联到一起，这就是我们放在<code>ai-infra</code>根目录下<code>deploy.sh</code> 的功能。其流程伪代码大致如下</p>
@@ -1391,55 +1492,17 @@ def health_check():
 → restart FastAPI service → check status
 </code></pre>
 <details>
-<summary>完整代码</summary>
+<summary>当前 deploy.sh 的实际行为（脚本较长，按职责概述，以仓库中的脚本为准）</summary>
 
-
-<pre><code class="language-bash">#!/bin/bash
-
-set -e
-
-REPO_DIR=&quot;$(cd &quot;$(dirname &quot;$0&quot;)&quot; &amp;&amp; pwd)&quot;
-PROJECT_DIR=&quot;$REPO_DIR/fastapi-demo&quot;
-VENV_DIR=&quot;$PROJECT_DIR/.venv&quot;
-
-echo &quot;== Check doumentation changes ==&quot;
-cd &quot;$REPO_DIR&quot;
-git fetch origin main
-
-if git diff --quiet HEAD origin/main -- wiki-docs/docs; then
-    DOCS_CHANGED=false
-else
-    DOCS_CHANGED=true
-fi
-
-echo &quot;== Pull last changes ==&quot;
-git pull origin main
-
-echo &quot;== Install dependencies ==&quot;
-cd &quot;$PROJECT_DIR&quot;
-&quot;$VENV_DIR/bin/python&quot; -m pip install -r requirements.txt
-
-if [ &quot;$DOCS_CHANGED&quot; = true ]; then
-
-    echo &quot;== Rebuild RAG index ==&quot;
-    &quot;$VENV_DIR/bin/python&quot; -m rag.build_index
-else
-    echo &quot;== Documentation not changed, skip rebuilding RAG index ==&quot;
-fi
-
-echo &quot;== Restart FastAPI service ==&quot;
-sudo systemctl restart fastapi-demo
-
-echo &quot;== Check service status ==&quot;
-sudo systemctl status fastapi-demo --no-pager
-
-echo &quot;== Deploy finished ==&quot;
-
-</code></pre>
+1. **部署前检查**：要求仓库处于干净状态——除 `fastapi-demo/rag/chroma_db/`（Chroma 运行时生成的持久化数据）之外，存在任何未提交变更都会拒绝部署；
+2. **索引重建判断**：`git diff HEAD origin/main` 的范围不只是 `wiki-docs/docs`，还包括离线索引 pipeline 的五个文件（`ingest.py`、`splitter.py`、`embedding.py`、`vector_store.py`、`build_index.py`）；在线组件（`retriever.py`、`prompt.py`、`llm.py`、`service.py`）的变更不会触发索引重建；
+3. **更新与安装**：`git pull --ff-only origin main`，然后用 venv 中的 python 安装 `requirements.txt`；
+4. **按需重建索引**：仅当上述索引输入发生变化时才执行 `python -m rag.build_index`；
+5. **重启并校验**：`systemctl restart fastapi-demo` 之后用 `is-active` 校验服务状态，启动失败则报错退出。
 
 </details>
 
-<p>在这里，我想提及到做了一个“检索<code>wiki-docs</code>项目是否存在新文件”的动作，来减少不必要的索引重建操作。只有当文档发生变化时，才会触发 RAG 索引的重建。</p>
+<p>在这里值得提及的是"按需重建索引"的设计：只有当知识库文档或离线索引 pipeline 的代码发生变化时，才会触发 RAG 索引的重建，从而减少不必要的重建操作。</p>
 <p>在执行<code>deploy.sh</code>脚本前，需要为脚本添加可执行的权限</p>
 <pre><code>chmod +x deploy.sh
 </code></pre>

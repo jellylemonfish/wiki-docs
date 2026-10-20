@@ -841,6 +841,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="vllm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU/vLLM与推理Benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1184,7 +1212,7 @@
 </ul>
 <h3 id="_2">所以，这个项目到底在做什么？</h3>
 <p>我的原始背景主要来自数学与统计。在学习 LLM 相关理论与应用的过程中，我逐渐开始关注模型之外的问题：<strong>一个模型在 notebook 里能够生成回答，它能成为一个服务吗？答案是不能的。</strong>……从 Demo 到真正运行的系统，中间还存在服务器环境、网络API、进程管理等等大量工程问题。</p>
-<p>因此，我从一个主要使用 R 进行统计计算、具备 Python 数据处理经验的研究背景出发，从零开始搭建一套完整的 AI 服务环境。目前已经完成了基础 Infrastructure、LLM API 服务接入，以及第一版可运行的 RAG 工程文档问答系统。</p>
+<p>因此，我从一个主要使用 R 进行统计计算、具备 Python 数据处理经验的研究背景出发，从零开始搭建一套完整的 AI 服务环境。目前已经完成了基础 Infrastructure、LLM API 服务接入、第一版可运行的 RAG 工程文档问答系统，以及自建 GPU 节点上的 vLLM（Qwen3-8B）推理后端与第一轮可复现的推理性能 Benchmark。</p>
 <p>这个 Wiki 不只记录最后怎么做，也记录在开发过程中遇到的</p>
 <ul>
 <li>为什么选择这种方案；</li>
@@ -1194,7 +1222,7 @@
 <li>系统目前有哪些限制，以及下一步准备如何继续改进。</li>
 <li>……等等。</li>
 </ul>
-<p>目前系统仍然使用外部 LLM API 作为部分推理后端，但整体架构已经按照服务化方式拆分。后续将进一步进入 <strong>vLLM + GPU 本地模型部署、性能 benchmark、profiling、并发与资源管理</strong> 等阶段。</p>
+<p>目前系统的生成式 LLM 支持双后端：默认使用托管的 DeepSeek API，也可以切换到临时 GPU 节点上由 vLLM 托管的 Qwen3-8B（OpenAI 兼容接口）。切换通过 <code>deploy/switch_vllm.sh</code> 改写配置并重启服务完成，尚不支持按请求级别的动态模型路由。整体架构已经按照服务化方式拆分。GPU 部署与推理 Benchmark 的实践见 <a href="vllm/">GPU/vLLM 与推理 Benchmark</a>，后续将进一步进入 <strong>profiling、并发与资源管理</strong> 等阶段。</p>
 <p><strong>Just do it.</strong></p>
 <p><em>Date: 2026-09-17 16:47:58</em></p>
 <hr />
@@ -1220,13 +1248,12 @@
 <ul>
 <li><a href="llm-api/">LLM API 接入</a></li>
 <li><strong><em>Rag 工程文档知识库</em></strong></li>
-<li><a href="rag/index.md">RAG项目总览</a></li>
+<li><a href="rag/rag-index/">RAG项目总览</a></li>
 <li><a href="rag/ingestion/">文档处理与索引</a></li>
 <li><a href="rag/retrieval/">检索与 Prompt</a></li>
-<li><a href="rag/service.md">RAG服务与API集成</a></li>
+<li><a href="rag/rag-service/">RAG服务与API集成</a></li>
 <li><a href="rag/evaluation/">Evaluation与结果分析</a></li>
-<li>GPU 本地模型部署 / vLLM</li>
-<li>推理性能 Benchmark &amp; Profiling</li>
+<li><a href="vllm/">GPU 本地模型部署 / vLLM 与推理 Benchmark</a></li>
 <li>Agent 系统设计</li>
 </ul>
 <p><strong>Engineering</strong></p>
@@ -1266,7 +1293,7 @@
       Markdown Wiki Docs
 </code></pre>
 <p>其中，Wiki 文档首先经过切分、Embedding 和索引构建写入 Chroma；用户通过 Chat UI 提问后，FastAPI 调用 RAG 服务检索相关文档，将检索结果作为上下文交给 LLM，并最终返回基于工程文档生成的回答。</p>
-<p>当前版本仍属于系统演进的早期阶段。接下来将继续进入 GPU 推理服务和本地模型部署、性能测试与更完整的 AI Infrastructure 实践</p>
+<p>GPU 推理服务、临时 GPU 节点的生命周期管理与第一轮推理性能 Benchmark 已经跑通（见 <a href="vllm/">GPU/vLLM 与推理 Benchmark</a>）。接下来将继续进入 profiling、并发与资源管理等更完整的 AI Infrastructure 实践。</p>
 
 
 

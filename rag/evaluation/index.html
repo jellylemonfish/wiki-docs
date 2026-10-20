@@ -12,7 +12,7 @@
         <link rel="prev" href="../rag-service/">
       
       
-        <link rel="next" href="../../mkdocs/">
+        <link rel="next" href="../../vllm/">
       
       
         
@@ -830,6 +830,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#4-benchmark-vllm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 自动化 Benchmark 与回归测试（vLLM 阶段新增）
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -842,6 +853,34 @@
           </ul>
         </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../vllm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU/vLLM与推理Benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1155,6 +1194,17 @@
     <span class="md-ellipsis">
       
         3. RAG v1 总结
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-benchmark-vllm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. 自动化 Benchmark 与回归测试（vLLM 阶段新增）
       
     </span>
   </a>
@@ -1522,6 +1572,14 @@ mkdocs.md
 <li>Corpus expansion：在明确边界和权限后，逐步纳入 README、代码、PDF 或其他项目资料，并为作者等站点级信息提供明确来源；</li>
 <li>Citation refinement：将当前文档级 source attribution 进一步改进为更接近回答事实的引用关系。</li>
 </ul>
+<hr />
+<h3 id="4-benchmark-vllm">4. 自动化 Benchmark 与回归测试（vLLM 阶段新增）</h3>
+<p>在引入自建 vLLM 推理后端后（见 <a href="../../vllm/">GPU/vLLM 与推理 Benchmark</a>），evaluation 从纯人工测试扩展出了两层自动化评估：</p>
+<ol>
+<li><strong>RAG 回归测试</strong>（<code>deploy/test_rag.sh</code>）：在后端切换（DeepSeek ↔ vLLM）之后执行。vLLM 后端下会先做一次直连推理 sanity check，再调用生产 <code>/chat</code> 接口运行 3 条固定回归用例（Tailscale 选型、Nginx 职责、Chroma 职责），逐条校验回答非空、包含预期关键词且来源包含预期文档，全部通过才视为后端切换成功。</li>
+<li><strong>端到端 RAG Benchmark</strong>（<code>benchmark/run_rag_bench.py</code>）：读取 <code>benchmark/rag_cases.json</code> 中的固定用例集——它把本轮人工评估的 10 个问题固化成了可重复执行的用例（chitchat、single_document、fact_lookup、design_rationale、cross_document、troubleshooting、false_premise、missing_knowledge、coverage_boundary、global_synthesis 各一条）。脚本通过生产 <code>/chat</code> 接口逐条请求，借助 <code>include_timing=true</code> 获取 <code>retrieval_ms</code>、<code>prompt_build_ms</code>、<code>generation_ms</code>、<code>total_rag_ms</code> 四项内部耗时，同时记录客户端端到端延迟，并按"关键词 + 期望来源"做基础正确性判定。结果以 request 级 JSONL 与汇总 JSON（成功率、正确率、各阶段 mean/median 延迟）写入 <code>results/&lt;experiment_id&gt;/&lt;run_id&gt;/rag/</code>。</li>
+</ol>
+<p>这两层自动化评估主要服务于回归验证与后端性能对比（例如在相同用例下比较 DeepSeek 与 vLLM 后端）。需要强调的是，关键词与来源匹配的正确性判定比人工评估粗略，只用于回归与性能对比，不替代对回答质量的人工判断；本节第 2、3 部分的人工 evaluation 结论仍然是 RAG 质量的主要依据。</p>
 
 
 

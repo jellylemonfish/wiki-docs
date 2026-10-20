@@ -763,6 +763,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vllm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU/vLLM与推理Benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1141,12 +1169,21 @@
 <li>上线了聊天功能，并对chatUI进行了初步的优化。</li>
 <li>新增tailscale章节，更新nginx/git章节。</li>
 </ol>
-<p><strong>v0.03</strong></p>
+<p><strong>v0.03</strong> <em>Date 2026-09-28 13:42:54</em></p>
 <ol>
 <li>新增chat UI章节。</li>
 <li>新增rag相关的全部章节，因独立了llm，所以同时修改了llm相关章节的内容。将 rag 迭代到了 v1。</li>
 <li>将chat UI 迭代到了 v4。</li>
 <li>新增aboutme章节内容。</li>
+</ol>
+<p><strong>v0.04</strong> <em>Date 2026-10-20（版本记录日期，非功能完成日期）</em></p>
+<ol>
+<li>LLM 调用层重构：由单一 DeepSeek API 调用发展为 DeepSeek/vLLM 双后端可切换结构。<code>rag/llm.py</code> 通过 <code>LLM_PROVIDER</code> 环境变量分发后端，两个后端均走 OpenAI 兼容接口；切换由 <code>deploy/switch_vllm.sh</code> 改写配置并重启服务完成，尚不支持按请求的动态模型路由。</li>
+<li>接入 Qwen3-8B/vLLM：建立临时 GPU 节点的初始化、vLLM 服务启动与生命周期管理工作流（<code>gpu/setup.sh</code>、<code>gpu/start_vllm.sh</code>、<code>gpu_vllm.sh</code>），GPU 节点通过阿里云 CLI 按标签发现并经由 SSH 远程操作。</li>
+<li>实现 GPU 推理服务与 VPS RAG 应用之间的后端切换与链路验证：<code>deploy/test_rag.sh</code> 在切换后执行直连推理 sanity check、<code>/chat</code> 冒烟测试与 3 条固定回归用例。</li>
+<li>建立自动化 Benchmark 工作流：<code>benchmark/prepare_workloads.py</code> 生成带 seed 与 SHA256 校验的可复现 workload；<code>benchmark/run_vllm_bench.sh</code> 在并发 1/2/4/8 下测量 TTFT/TPOT/ITL/E2E 延迟与吞吐并采集 GPU 监控数据；<code>benchmark/run_rag_bench.py</code> 通过生产 <code>/chat</code> 接口执行端到端 RAG benchmark。</li>
+<li>补充实验运行状态管理：workload manifest、run 级 <code>status.json</code>、结果回传完整性校验与断点续跑机制；第一轮实验 <code>qwen_a10_v1</code> 已完成 3 个 run。</li>
+<li>技术文档更新：新增 GPU/vLLM 与推理 Benchmark 章节，修正 RAG 各章节中与当前实现不一致的代码示例与描述。</li>
 </ol>
 
 

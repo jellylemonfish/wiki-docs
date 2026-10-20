@@ -652,6 +652,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#5-deepseek-vllm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. 双后端：DeepSeek 与自建 vLLM
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -851,6 +862,34 @@
           </ul>
         </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../vllm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU/vLLM与推理Benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -1181,6 +1220,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#5-deepseek-vllm" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. 双后端：DeepSeek 与自建 vLLM
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1237,7 +1287,7 @@
 <p>随着项目的复杂化，我们可能会在多个地方调用LLM服务。为了避免重复代码和降低维护成本，我们通常会将LLM的调用逻辑封装成一个独立的模块或服务层。这样，无论是在RAG流程中，还是在其他AI功能中，都可以复用同一套调用逻辑，保证一致性和可维护性。</p>
 <p>之前为了方便测试fastapi-demo 服务是否能顺利运行，LLM的调用是直接写在 fastapi-demo 的 <code>main.py</code> 上的（就如上面的小节所说，仅作为其他功能的附属左写一点右写一点）。在接下来的 rag 项目中的把<a href="../rag/rag-service/">rag服务连入fastapi-demo的部分</a>，我们终于有了把 LLM 调用独立成模块的机会了，它被写入了 <code>rag/llm.py</code> 模块。在该部分中，我们同时也对<code>main.py</code> 中的 <code>/chat</code>接口进行了重写。</p>
 <details>
-<summary> 目前服务于 rag v1 版本的 LLM 调用模块代码</summary>
+<summary> 当前版本的 LLM 调用模块代码（已支持双后端）</summary>
 
 
 <pre><code class="language-python">import os
@@ -1245,17 +1295,33 @@ from dotenv import load_dotenv
 from openai import OpenAI
 
 load_dotenv()
-client = OpenAI(
-    api_key=os.getenv(&quot;DEEPSEEK_API_KEY&quot;),
-    base_url=os.getenv(&quot;DEEPSEEK_BASE_URL&quot;),
-    )
 
-def call_deepseek(prompt: str) -&gt; str:
+LLM_PROVIDER = os.getenv(&quot;LLM_PROVIDER&quot;,&quot;deepseek&quot;)
+
+if LLM_PROVIDER == &quot;deepseek&quot;:
+    client = OpenAI(
+        api_key=os.getenv(&quot;DEEPSEEK_API_KEY&quot;),
+        base_url=os.getenv(&quot;DEEPSEEK_BASE_URL&quot;),
+        )
+    MODEL_NAME = &quot;deepseek-v4-flash&quot;
+elif LLM_PROVIDER == &quot;vllm&quot;:
+    client = OpenAI(
+        api_key=os.getenv(&quot;VLLM_API_KEY&quot;, &quot;EMPTY&quot;),
+        base_url=os.getenv(&quot;VLLM_BASE_URL&quot;),
+    )
+    MODEL_NAME = os.getenv(
+        &quot;VLLM_SERVED_MODEL&quot;,
+        &quot;qwen3-8b&quot;
+    )
+else:
+    raise ValueError(f&quot;Unsupported LLM_PROVIDER: {LLM_PROVIDER}&quot;)
+
+def call_llm(prompt: str) -&gt; str:
     &quot;&quot;&quot;
-    call the deepseek api with given prompt and return relative answer
+    call the configured LLM provider with given prompt and return relative answer
     &quot;&quot;&quot;
     response = client.chat.completions.create(
-        model=&quot;deepseek-v4-flash&quot;,
+        model=MODEL_NAME,
         messages=[
             {
                 &quot;role&quot;: &quot;user&quot;,
@@ -1263,14 +1329,29 @@ def call_deepseek(prompt: str) -&gt; str:
             }
         ],
     )
-    return response.choices[0].message.content
 
+    content = response.choices[0].message.content
+
+    if content is None:
+        raise RuntimeError(&quot;LLM returned no text content.&quot;)
+
+    return content
 </code></pre>
 
 
 </details>
 
 <p><code>llm.py</code>只关心HTTP请求、鉴权和响应的处理，而不涉及具体的业务逻辑。这样，无论业务逻辑如何变化，LLM的调用方式都可以保持一致。</p>
+<blockquote>
+<p>注：上文展示的 <code>call_deepseek()</code> 是 RAG v1 时期的单后端版本。在 vLLM 集成之后，<code>llm.py</code> 已改写为上面这份由 <code>LLM_PROVIDER</code> 环境变量分发的双后端实现，导出的函数也统一为 <code>call_llm()</code>。</p>
+</blockquote>
+<h3 id="5-deepseek-vllm">5. 双后端：DeepSeek 与自建 vLLM</h3>
+<p>在完成自建 GPU 推理部署后（见 <a href="../vllm/">GPU/vLLM 与推理 Benchmark</a>），<code>llm.py</code> 从单一 DeepSeek 调用改成了由环境变量 <code>LLM_PROVIDER</code> 决定的双后端结构：</p>
+<ul>
+<li><code>deepseek</code>（默认值）：调用托管的 DeepSeek API，使用 <code>DEEPSEEK_API_KEY</code> / <code>DEEPSEEK_BASE_URL</code>；</li>
+<li><code>vllm</code>：调用临时 GPU 节点上由 vLLM 托管的 Qwen3-8B，使用 <code>VLLM_BASE_URL</code> / <code>VLLM_SERVED_MODEL</code>。</li>
+</ul>
+<p>两个后端都暴露 OpenAI 兼容的 <code>chat.completions</code> 接口，因此 <code>call_llm()</code> 的调用代码只有一份，区别仅在于 client 的 <code>base_url</code> 与模型名。需要注意的是，client 在模块导入时就完成了初始化，所以这里的<strong>后端切换不是按请求动态路由</strong>：它由 <code>deploy/switch_vllm.sh</code> 改写 VPS 上的 <code>.env</code>（<code>LLM_PROVIDER</code>、<code>VLLM_BASE_URL</code>、<code>VLLM_SERVED_MODEL</code>）并重启 FastAPI 服务来生效。切换到 vLLM 之前，脚本会先探测 GPU 节点的 <code>/v1/models</code> 端点，确认服务可用并自动记录实际 served model 名称。GPU 节点的生命周期管理与切换的完整流程，见 <a href="../vllm/">GPU/vLLM 与推理 Benchmark</a>。</p>
 
 
 

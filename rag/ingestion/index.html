@@ -875,6 +875,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../vllm/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU/vLLM与推理Benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1258,33 +1286,26 @@ DOCS_DIR = Path(__file__).parent.parent.parent / &quot;wiki-docs&quot; / &quot;d
 <p>这么做的好处是，无论我们从哪个目录运行 <code>ingest.py</code>，都能正确定位到 <code>wiki-docs/docs</code> 目录，避免“本地能运行，但换个入口就找不到文件”的问题。</p>
 <p>然后，我们将使用<code>Path.rglob("*.md")</code>来递归查找所有 Markdown 文件。例如，当目录中同时存在 <code>nginx.md</code>、<code>docker.md</code> 与 <code>rag/ingestion.md</code> 时，<code>Path.rglob("*.md")</code> 都会找到它们；而 <code>file.relative_to(DOCS_DIR)</code> 会将绝对路径转换为相对于知识库根目录的路径，例如 nginx.md 或 <code>rag/ingestion.md</code>。因此，知识库迁移到另一台服务器或另一份本地目录后，记录的数据仍然保留可读、稳定的来源信息。</p>
 <details>
-<summary>function `load_markdown_file()` </summary>
+<summary>function `load_markdown_files()` </summary>
 
 
-<pre><code class="language-python">from .ingest import load_markdown_files
-from langchain_text_splitters import MarkdownTextSplitter
+<pre><code class="language-python">from pathlib import Path
 
-def split_markdown_files() -&gt; list[dict]:
+DOCS_DIR = Path(__file__).parent.parent.parent /&quot;wiki-docs&quot; / &quot;docs&quot; # relative path to the docs directory
+
+def load_markdown_files() -&gt; list[dict]:
     &quot;&quot;&quot;
-    Split the content of markdown files into smaller chunks.
+    Load a markdown file from the docs directory.
     &quot;&quot;&quot;
-    splitter = MarkdownTextSplitter(
-        chunk_size=1000,
-        chunk_overlap=150,
-    )
+    documents = []
 
-    chunks = []
-
-    for doc in load_markdown_files():
-        for chunk_id, text in enumerate(splitter.split_text(doc[&quot;content&quot;])):
-            chunks.append({
-                &quot;source&quot;: doc[&quot;source&quot;],
-                &quot;chunk_id&quot; : chunk_id,
-                &quot;content&quot;: text
+    for file in DOCS_DIR.rglob(&quot;*.md&quot;):
+        with open(file, &quot;r&quot;, encoding=&quot;utf-8&quot;) as f:
+            documents.append({
+                &quot;source&quot;: str(file.relative_to(DOCS_DIR)),
+                &quot;content&quot;: f.read()
             })
-
-    return chunks
-
+    return documents
 </code></pre>
 
 </details>
@@ -1295,7 +1316,7 @@ def split_markdown_files() -&gt; list[dict]:
 <p>至此，原本分散在各个 Markdown 文件中的内容已经被统一读取并附上来源信息，方便后续的文档切分、向量化和索引建立。</p>
 <h3 id="2">2. 文档切分</h3>
 <p>向量检索的基本单位不应该是整一篇markdown文档，而是能表达相对完整语义的较小文档块，我们通称为chunk。若直接为整篇文档生成一个向量，文档同时包含多个主题时，这个向量会混合所有内容。而且，用户询问其中一个具体问题时，检索结果也难以精确定位到真正相关的段落。</p>
-<p>所以在embedding前，我们先要把每个文档拆分成夺格chunk，并继承原文档的来源信息。我们将写<code>spliter.py</code>实现这个功能。如：</p>
+<p>所以在embedding前，我们先要把每个文档拆分成多个chunk，并继承原文档的来源信息。我们将写<code>splitter.py</code>实现这个功能。如：</p>
 <pre><code>{ &quot;source&quot;: &quot;nginx.md&quot;, &quot;chunk_id&quot;: 3, &quot;content&quot;: &quot;...&quot; }
 </code></pre>
 <p>其中<code>source</code>表示该chunk来源的原始文档，<code>chunk_id</code>是该文档中chunk的编号，<code>content</code>是chunk的具体内容。</p>
@@ -1374,7 +1395,7 @@ def embed_text(text: str) -&gt; list:
 <pre><code>{ &quot;source&quot;: &quot;nginx.md&quot;, &quot;chunk_id&quot;: 3, &quot;content&quot;: &quot;...&quot;, &quot;embedding&quot;: [0.012, -0.034, ...], }
 </code></pre>
 <h3 id="4">4. 建立索引</h3>
-<p>在完成 <code>ingest.py</code>, <code>spliter.py</code>， <code>embedding.py</code> 的实现后，我们需要一个离线建库的脚本<code>build_index.py</code>，将它们三个功能模块串联起来。注意：它不参与用户的实时请求，它通常只有在我们更新文档、需要重建索引的时候运行。我们在service小节提到的部署脚本<code>deploy.sh</code>中，会根据文档变更情况决定是否调用该脚本。</p>
+<p>在完成 <code>ingest.py</code>, <code>splitter.py</code>， <code>embedding.py</code> 的实现后，我们需要一个离线建库的脚本<code>build_index.py</code>，将它们三个功能模块串联起来。注意：它不参与用户的实时请求，它通常只有在我们更新文档、需要重建索引的时候运行。我们在service小节提到的部署脚本<code>deploy.sh</code>中，会根据文档变更情况决定是否调用该脚本。</p>
 <details>
 <summary>对应的实现代码</summary>
 
@@ -1404,7 +1425,7 @@ if __name__ == &quot;__main__&quot;:
 
 </details>
 <p></br></p>
-<p>这个脚本本身不具备具体的业务逻辑，它只是作为一个编排曾，按照固定的顺序调用功能模块模块，保证每个模块的职责清晰。在<code>deploy.sh</code>脚本中，我们会通过<code>python -m rag.build_index</code> 来调用该脚本，从而可以让python将<code>rag</code>识别成项目包，从而稳定分析诸如<code>from (rag).embedding import embed_chunks</code>的绝对（或相对）的导入路径。</p>
+<p>这个脚本本身不具备具体的业务逻辑，它只是作为一个编排层，按照固定的顺序调用功能模块模块，保证每个模块的职责清晰。在<code>deploy.sh</code>脚本中，我们会通过<code>python -m rag.build_index</code> 来调用该脚本，从而可以让python将<code>rag</code>识别成项目包，从而稳定分析诸如<code>from (rag).embedding import embed_chunks</code>的绝对（或相对）的导入路径。</p>
 <p>就此，离线建库的流程就完成了。在下一小节中，我们会讨论那些需要网络的流程的其他部分。</p>
 
 

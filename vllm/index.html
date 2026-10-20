@@ -1,0 +1,1839 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+      
+        <link rel="prev" href="../rag/evaluation/">
+      
+      
+        <link rel="next" href="../mkdocs/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>GPU/vLLM与推理Benchmark - Shien's AI Infrastructure wiki</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    <body dir="ltr">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#gpu-vllm-gpu" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="Shien&#39;s AI Infrastructure wiki" class="md-header__button md-logo" aria-label="Shien's AI Infrastructure wiki" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Shien's AI Infrastructure wiki
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              GPU/vLLM与推理Benchmark
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="Shien&#39;s AI Infrastructure wiki" class="md-nav__button md-logo" aria-label="Shien's AI Infrastructure wiki" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Shien's AI Infrastructure wiki
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../chat/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Chat
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Infrastructure
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Infrastructure
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../linux/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Linux基础
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../network/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    网络基础
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../nginx/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    反向代理
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    容器化部署
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../fastapi/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API服务化
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../logging/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    日志监控
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tailscale/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    公网访问
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AI Systems
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    AI Systems
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../llm-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    LLM API接入
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RAG知识库
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    RAG知识库
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rag/rag-index/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RAG项目总览
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rag/ingestion/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RAG离线建库
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rag/retrieval/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RAG数据存储检索
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rag/rag-service/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RAG服务接入
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../rag/evaluation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RAG性能评估
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU/vLLM与推理Benchmark
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    GPU/vLLM与推理Benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 双后端架构
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 脚本分工
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-gpu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. GPU 节点发现与运行前提
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-benchmark" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Benchmark 工作流
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. 停止与释放、与当前边界
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 工作流英文参考文档
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Engineering
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Engineering
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mkdocs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    网站部署
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../git/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    git工作流
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../chat-ui/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    chat UI开发
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    About
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    About
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    更新日志
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../aboutme/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    关于我
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        1. 双后端架构
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        2. 脚本分工
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#3-gpu" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        3. GPU 节点发现与运行前提
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#4-benchmark" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4. Benchmark 工作流
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#5" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. 停止与释放、与当前边界
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. 工作流英文参考文档
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="gpu-vllm-gpu">自建 GPU 推理：vLLM 部署与 GPU 生命周期管理</h1>
+<p>在完成 RAG v1 之后，系统进入了自建推理阶段：在临时 GPU 节点上用 vLLM 托管 Qwen3-8B，暴露 OpenAI 兼容的推理 API，并让 VPS 上的 FastAPI/RAG 服务可以在托管 DeepSeek API 与自建 vLLM 两个后端之间切换。同时，为了回答"自建推理到底值不值"这个问题，我们还搭建了一套可复现的推理性能 Benchmark 工作流。</p>
+<p><em>Date: 2026-10-20 17:12:51</em></p>
+<blockquote>
+<p>开发顺序：← <a href="../rag/evaluation/">上一节：RAG性能评估</a></p>
+<p><code>fastapi-demo/VLLM_README.md</code> 保存了该工作流的英文参考文档，本节是对其的中文说明与补充，其README.md 全文可以在第6小节看到。</p>
+</blockquote>
+<hr />
+<h3 id="1">1. 双后端架构</h3>
+<p>如 <a href="../llm-api/">LLM API 章节</a> 所述，<code>rag/llm.py</code> 通过环境变量 <code>LLM_PROVIDER</code> 在两个后端之间分发：</p>
+<ul>
+<li><code>deepseek</code>（默认）：托管的 DeepSeek API，VPS 无需 GPU 即可运行；</li>
+<li><code>vllm</code>：临时 GPU 节点上由 vLLM 托管的 Qwen3-8B（OpenAI 兼容接口）。</li>
+</ul>
+<p>整个工作流横跨两台机器：</p>
+<ul>
+<li><strong>VPS</strong>：运行 FastAPI/RAG 服务，保存 benchmark workload 与结果，负责后端切换与流程编排；</li>
+<li><strong>临时 GPU 节点</strong>：运行 vLLM，承载 Qwen 模型，暴露推理端点。它被设计为可丢弃的（disposable），每个实验 session 结束后即可释放。</li>
+</ul>
+<p>一条完整链路的生命周期是：</p>
+<pre><code class="language-text">DeepSeek → 启动 GPU + vLLM → 切换到 vLLM → 验证 RAG → Benchmark
+→ 切回 DeepSeek → 验证 RAG → 释放 GPU
+</code></pre>
+<p>关键的安全约束是：<strong>在 VPS 后端切回 DeepSeek 并验证 RAG 服务正常之前，绝不释放 GPU 节点</strong>；持久化的实验状态（workload、结果）只保存在 VPS 上，不依赖某一台 GPU 实例的存活。</p>
+<h3 id="2">2. 脚本分工</h3>
+<p>GPU/vLLM 工作流由 <code>fastapi-demo/</code> 下的一组脚本组成，<code>gpu_vllm.sh</code> 是顶层编排入口：</p>
+<table>
+<thead>
+<tr>
+<th>路径</th>
+<th>职责</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>gpu_vllm.sh</code></td>
+<td>顶层编排：<code>start</code> / <code>prepare</code> / <code>benchmark</code> / <code>stop</code> 四个子命令</td>
+</tr>
+<tr>
+<td><code>gpu/setup.sh</code></td>
+<td>初始化临时 GPU 环境：校验 NVIDIA 驱动与 Python 版本、创建独立 venv、用 uv 安装 vLLM 等依赖、生成 <code>gpu/.env.gpu</code> 配置</td>
+</tr>
+<tr>
+<td><code>gpu/start_vllm.sh</code></td>
+<td>校验 venv、vLLM 与 CUDA 后，前台启动 vLLM OpenAI 兼容服务（可配置 prefix caching、显存利用率、max_model_len、dtype）</td>
+</tr>
+<tr>
+<td><code>deploy/switch_vllm.sh</code></td>
+<td>VPS 侧后端切换：探测 GPU 节点的 <code>/v1/models</code>，改写 <code>.env</code> 并重启 FastAPI 服务</td>
+</tr>
+<tr>
+<td><code>deploy/test_rag.sh</code></td>
+<td>验证当前后端与端到端 RAG：vLLM 后端下先做直连推理 sanity check，再调 <code>/chat</code> 并运行 3 条固定回归用例</td>
+</tr>
+<tr>
+<td><code>benchmark/prepare_workloads.py</code></td>
+<td>生成可复现的 workload：固定 seed、prompt 数、输入/输出 token 长度，逐 run 输出 JSONL 并计算 SHA256</td>
+</tr>
+<tr>
+<td><code>benchmark/run_vllm_bench.sh</code></td>
+<td>在 GPU 节点上执行 <code>vllm bench serve</code> 原始推理性能测试，并采集 GPU 监控数据</td>
+</tr>
+<tr>
+<td><code>benchmark/run_rag_bench.py</code></td>
+<td>在 VPS 上通过生产 <code>/chat</code> 接口执行端到端 RAG benchmark</td>
+</tr>
+<tr>
+<td><code>benchmark/rag_cases.json</code></td>
+<td>固定 RAG 回归用例集</td>
+</tr>
+</tbody>
+</table>
+<h3 id="3-gpu">3. GPU 节点发现与运行前提</h3>
+<p><code>gpu_vllm.sh</code> 的 <code>start</code>、<code>benchmark</code>、<code>stop</code> 都会在开头重新发现 GPU 节点，因此它们可以在不同的 shell 会话中执行。发现依赖以下前提：</p>
+<ul>
+<li>VPS 上已配置阿里云 CLI（<code>aliyun</code>）；通过 <code>aliyun ecs DescribeInstances</code> 按标签筛选 GPU 实例（默认标签 <code>role=ai-infra-gpu</code>，默认区域 <code>cn-shenzhen</code>），且要求恰好有一台 Running 实例匹配；</li>
+<li>VPS 可以通过 SSH 访问 GPU 节点的 VPC 私网 IP（默认用户 <code>root</code>）；</li>
+<li>GPU 节点上已按 <code>GPU_PROJECT_ROOT</code>（默认 <code>/root/ai-infra/fastapi-demo</code>）检出项目，包含 <code>gpu/</code> 与 <code>benchmark/</code> 下的 GPU 侧脚本。</li>
+</ul>
+<p><code>start</code> 阶段的完整流程为：发现 GPU 节点 → 校验 SSH 连通性与 GPU 侧项目文件 → 执行 <code>gpu/setup.sh</code> 初始化环境 → 通过 <code>nohup</code> 启动 <code>gpu/start_vllm.sh</code>（PID 与日志保存在 GPU 节点的 <code>gpu/vllm.pid</code> / <code>gpu/vllm.log</code>）→ 轮询 <code>/v1/models</code> 等待 vLLM 就绪（默认超时 600 秒，若进程提前退出则输出日志尾部并失败）→ <code>switch_vllm.sh vllm &lt;GPU_IP&gt;</code> 切换 VPS 后端 → <code>test_rag.sh</code> 验证完整 RAG 链路。</p>
+<h3 id="4-benchmark">4. Benchmark 工作流</h3>
+<p>Workload 的准备与 benchmark 的执行是两个独立的步骤：</p>
+<pre><code class="language-bash">./gpu_vllm.sh prepare      # 为实验创建/追加 workload run（每个实验至少执行一次）
+./gpu_vllm.sh benchmark    # 执行 manifest 中所有未完成的 run
+</code></pre>
+<p><code>prepare</code> 在 VPS 上运行 <code>prepare_workloads.py</code>：为每个 run 分配永久的 run ID（<code>run_01</code>、<code>run_02</code>……），用受控随机种子生成固定输入/输出 token 长度的确定性 JSONL 数据集，并把 seed、SHA256 哈希等写入 <code>benchmark/datasets/&lt;experiment_id&gt;/manifest.json</code>。已有 run 永远不会被覆盖；如果实验条件（模型、prompt 数、输入/输出长度）发生变化，<code>prepare</code> 会拒绝追加，要求使用新的 experiment ID。<code>benchmark</code> 要求 manifest 已存在，否则直接失败——它自己不会生成 workload。</p>
+<p>对于每个待执行的 run，<code>benchmark</code> 的流程是：</p>
+<ol>
+<li>用 <code>scp</code> 把该 run 的 workload 数据集与 manifest 同步到 GPU 节点；</li>
+<li>在 GPU 节点上执行 <code>run_vllm_bench.sh</code>：以并发档位 1、2、4、8 依次运行 <code>vllm bench serve</code>，记录 TTFT / TPOT / ITL / E2E 延迟（50/95/99 分位）、吞吐量与失败请求数；同时用 <code>nvidia-smi</code> 每秒采集一次 GPU 利用率、显存、温度与功耗，写入 <code>gpu.csv</code>；</li>
+<li>把结果拷回 VPS 并校验完整性（<code>run_metadata.json</code>、<code>gpu.csv</code>、每个并发档位的 <code>concurrency_&lt;N&gt;/benchmark.json</code>）；</li>
+<li>在 VPS 上执行 <code>run_rag_bench.py</code>：读取 <code>rag_cases.json</code> 中的固定用例（闲聊、单文档检索、精准事实、设计选型、跨文档综合、故障排查、错误前提、知识缺失、覆盖边界、全局综合共 10 条），通过生产 <code>/chat</code> 接口请求并借助 <code>include_timing=true</code> 获取 RAG 内部各阶段耗时，同时按关键词与期望来源做基础正确性判定；</li>
+<li>更新 run 状态到 <code>results/&lt;experiment_id&gt;/&lt;run_id&gt;/status.json</code>。</li>
+</ol>
+<p>已完成的 run 在重复执行时会被跳过，因此中断的 benchmark session 可以通过再次运行 <code>./gpu_vllm.sh benchmark</code> 续跑。第一轮实验 <code>qwen_a10_v1</code>（Qwen3-8B on A10）已按此流程完成 3 个 run，结果保存在 <code>results/qwen_a10_v1/</code>。</p>
+<h3 id="5">5. 停止与释放、与当前边界</h3>
+<p><code>./gpu_vllm.sh stop</code> 的顺序是刻意安排的：先 <code>switch_vllm.sh deepseek</code> 把 VPS 后端切回 DeepSeek，再 <code>test_rag.sh</code> 验证 RAG 服务在 DeepSeek 后端下正常，<strong>之后</strong>才停止 GPU 节点上的远程 vLLM 进程。只有完成这一步，临时 GPU 才可以安全释放。</p>
+<p>但是现在的版本依旧存在一些局限：</p>
+<ul>
+<li>后端切换是"改写 <code>.env</code> + 重启服务"的静态切换，不是按请求的动态模型路由；</li>
+<li>GPU 节点的发现依赖阿里云 CLI 与固定标签约定，尚不支持多云或多实例并行；</li>
+<li>Benchmark 的正确性判定是关键词与来源匹配级别的回归检查，不替代对回答质量的人工评估（人工 evaluation 的结论见 <a href="../rag/evaluation/">RAG性能评估</a>）。</li>
+</ul>
+<h3 id="6">6. 工作流英文参考文档</h3>
+<details close="true">
+<summary>工作流文档</summary>
+
+
+<pre><code class="language-markdown">
+# GPU / vLLM Workflow
+
+This document describes the temporary GPU and vLLM workflow used by the
+FastAPI/RAG project.
+
+The workflow is designed to:
+- provision and initialize a temporary GPU node
+- serve a Qwen model through vLLM
+- expose an OpenAI-compatible inference API
+- switch the VPS RAG backend between DeepSeek and vLLM
+- validate the end-to-end RAG pipeline
+- run reproducible benchmark experiments
+- preserve benchmark state across temporary GPU instances
+- restore the VPS backend before GPU release
+
+## 1. Architecture
+
+The workflow spans two machines:
+
+VPS
+- hosts the FastAPI/RAG service
+- stores experiment workloads and benchmark results
+- controls backend switching
+- orchestrates the complete workflow
+
+Temporary GPU node
+- hosts the Qwen model
+- runs vLLM
+- exposes the OpenAI-compatible API
+- may be released after each experiment session
+
+High-level flow:
+</code></pre>
+
+                         VPS / RAG Service
+                               │
+                               │
+                        DeepSeek backend
+                               │
+                               ▼
+                    ┌─────────────────────┐
+                    │ gpu_vllm.sh start  │
+                    └─────────────────────┘
+                               │
+                               ▼
+                     Temporary GPU node
+                       Qwen + vLLM
+                               │
+                               ▼
+                    switch backend to vLLM
+                               │
+                               ▼
+                     validate RAG pipeline
+                               │
+                               ▼
+                    ┌─────────────────────┐
+                    │    benchmark       │
+                    └─────────────────────┘
+                               │
+                               ▼
+                    ┌─────────────────────┐
+                    │ gpu_vllm.sh stop   │
+                    └─────────────────────┘
+                               │
+                               ▼
+                  switch backend to DeepSeek
+                               │
+                               ▼
+                      validate RAG service
+                               │
+                               ▼
+                  temporary GPU can be released
+
+<pre><code>
+The workflow forms a complete backend lifecycle:
+
+    DeepSeek → vLLM → benchmark → DeepSeek → GPU release
+
+The temporary GPU must not be released until the VPS backend has been
+restored to DeepSeek and the RAG service has been validated.
+
+
+## 2. Directory Structure
+</code></pre>
+
+    fastapi-demo/
+    ├── gpu_vllm.sh                 # complete workflow entry point
+    │
+    ├── gpu/
+    │   ├── requirements.txt        # GPU-side Python dependencies
+    │   ├── setup.sh                # initialize temporary GPU environment
+    │   └── start_vllm.sh           # start vLLM serving
+    │
+    ├── deploy/
+    │   ├── switch_vllm.sh          # switch VPS backend: DeepSeek ↔ vLLM
+    │   └── test_rag.sh             # validate backend and end-to-end RAG
+    │
+    └── benchmark/
+        ├── prepare_workloads.py    # generate reproducible benchmark workloads
+        ├── run_vllm_bench.sh       # execute vLLM performance benchmark
+        ├── run_rag_bench.py        # execute end-to-end RAG benchmark
+        └── rag_cases.json          # fixed RAG regression cases
+
+<pre><code>### gpu_vllm.sh
+
+Top-level orchestration entry point.
+
+Responsibilities:
+- start the GPU/vLLM workflow
+- prepare reproducible benchmark workloads
+- run benchmark experiments
+- stop the workflow safely
+- coordinate scripts from gpu/, deploy/, and benchmark/
+
+Main commands:
+
+    ./gpu_vllm.sh start
+    ./gpu_vllm.sh prepare
+    ./gpu_vllm.sh benchmark
+    ./gpu_vllm.sh stop
+
+`start`, `benchmark`, and `stop` each begin by rediscovering the GPU
+node (see &quot;Start&quot; below), so they can be invoked from separate shell
+sessions.
+
+
+### gpu/
+
+GPU-node lifecycle and vLLM serving.
+
+Responsibilities:
+- validate GPU environment
+- prepare Python/vLLM environment
+- start Qwen through vLLM
+- expose the inference endpoint
+
+This directory does not modify the VPS backend.
+
+
+### deploy/
+
+VPS-side deployment and validation.
+
+Responsibilities:
+- switch the RAG backend between DeepSeek and vLLM
+- discover/connect to the current GPU endpoint
+- restart the FastAPI service when required
+- validate direct inference and the complete RAG pipeline
+
+
+### benchmark/
+
+Reproducible benchmark experiments.
+
+Responsibilities:
+- prepare deterministic workloads
+- maintain experiment manifests
+- execute benchmark runs
+- collect benchmark outputs
+- preserve run identity and experimental conditions
+
+
+## 3. Complete Workflow
+
+A normal GPU session follows three stages.
+
+### Start
+
+    ./gpu_vllm.sh start
+
+Prerequisites:
+
+- Alibaba Cloud CLI (`aliyun`) configured on the VPS. The GPU node is
+  discovered with `aliyun ecs DescribeInstances`, filtered by tag
+  (default `role=ai-infra-gpu`, region default `cn-shenzhen`).
+  Exactly one running instance must match.
+- SSH access from the VPS to the GPU node's VPC private IP
+  (default user `root`).
+- The project checked out on the GPU node at `GPU_PROJECT_ROOT`
+  (default `/root/ai-infra/fastapi-demo`), including `gpu/setup.sh`,
+  `gpu/start_vllm.sh`, and `benchmark/run_vllm_bench.sh`.
+
+Expected lifecycle:
+
+    discover GPU node (aliyun CLI, tag-based)
+        ↓
+    validate SSH connectivity and GPU-side project files
+        ↓
+    initialize GPU environment (gpu/setup.sh)
+        ↓
+    start vLLM (gpu/start_vllm.sh via nohup;
+        PID and log at gpu/vllm.pid and gpu/vllm.log on the GPU node)
+        ↓
+    verify vLLM health (poll /v1/models, default timeout 600s;
+        fails early if the vLLM process exits)
+        ↓
+    switch VPS backend to vLLM (deploy/switch_vllm.sh vllm &lt;GPU_IP&gt;)
+        ↓
+    validate complete RAG pipeline (deploy/test_rag.sh)
+
+Do not start benchmark experiments until this stage succeeds.
+
+
+### Benchmark
+
+Workload preparation and benchmark execution are separate commands:
+
+    ./gpu_vllm.sh prepare      # create/append workload runs (once per experiment)
+    ./gpu_vllm.sh benchmark    # execute all pending runs in the manifest
+
+`prepare` runs `benchmark/prepare_workloads.py` on the VPS: it assigns
+permanent run IDs, generates one deterministic JSONL dataset per run,
+and records seeds and SHA256 hashes in the workload manifest.
+`benchmark` requires an existing manifest and fails if none is found;
+it never generates workloads itself.
+
+For each pending run, the benchmark workflow:
+
+    copy workload dataset + manifest to the GPU node (scp)
+        ↓
+    run benchmark/run_vllm_bench.sh on the GPU node
+        (vllm bench serve at concurrency levels 1, 2, 4, 8;
+         TTFT / TPOT / ITL / E2E latency, percentiles 50/95/99,
+         request and token throughput, failed requests;
+         GPU utilization / memory / temperature / power
+         logged to gpu.csv via nvidia-smi every second)
+        ↓
+    copy results back to the VPS and validate them
+        (run_metadata.json, gpu.csv,
+         concurrency_&lt;N&gt;/benchmark.json for every level)
+        ↓
+    run benchmark/run_rag_bench.py on the VPS
+        (end-to-end /chat latency with include_timing=true;
+         per-case answer/source correctness against
+         benchmark/rag_cases.json)
+        ↓
+    update run status
+        (results/&lt;experiment_id&gt;/&lt;run_id&gt;/status.json)
+
+Completed runs are skipped on re-entry, so an interrupted benchmark
+session can be resumed by running `./gpu_vllm.sh benchmark` again.
+
+Workloads are generated with controlled:
+- random seed
+- number of prompts
+- input token length
+- output token length
+- tokenizer/model identity
+
+Each workload dataset is hashed with SHA256 so that repeated experiments
+can verify the exact dataset used.
+
+
+### Stop
+
+    ./gpu_vllm.sh stop
+
+The VPS backend must be switched back to DeepSeek before the temporary
+GPU is released.
+
+Expected lifecycle:
+
+    rediscover GPU node (aliyun CLI)
+        ↓
+    switch VPS backend to DeepSeek (deploy/switch_vllm.sh deepseek)
+        ↓
+    verify FastAPI/RAG service on DeepSeek (deploy/test_rag.sh)
+        ↓
+    stop the remote vLLM process on the GPU node
+        ↓
+    GPU can be safely released
+
+
+## 4. Experiment Data
+
+Each benchmark experiment has a permanent experiment ID.
+
+Example:
+
+    qwen_a10_v1
+
+Experiment workloads are stored under:
+
+    benchmark/datasets/&lt;experiment_id&gt;/
+
+Example:
+
+    benchmark/datasets/qwen_a10_v1/
+    ├── manifest.json
+    ├── run_01.jsonl
+    ├── run_02.jsonl
+    └── run_03.jsonl
+
+The manifest records:
+- experiment ID
+- model
+- number of prompts
+- target input length
+- output length
+- permanent run IDs
+- random seeds
+- dataset SHA256 hashes
+
+Existing runs are never overwritten.
+
+If experimental conditions change, create a new experiment ID instead
+of appending runs to the existing experiment.
+
+
+## 5. Environment Boundaries
+
+### VPS
+
+The VPS contains:
+- FastAPI/RAG service
+- benchmark orchestration
+- workload preparation
+- experiment state and results
+
+Important Python dependencies include:
+- FastAPI
+- OpenAI client
+- ChromaDB
+- Transformers
+
+
+### GPU node
+
+The temporary GPU node contains:
+- NVIDIA/CUDA runtime
+- vLLM
+- Qwen model
+
+The GPU node should remain disposable.
+
+Persistent experiment state should not depend on the lifetime of a
+specific GPU instance.
+
+
+## 6. Failure and Recovery
+
+The workflow assumes that temporary GPU instances may fail or be released.
+
+General recovery principle:
+
+    persistent state belongs to the VPS
+    GPU state is disposable
+
+Before retrying:
+1. identify the last completed workflow stage
+2. verify the current VPS backend
+3. verify whether the GPU/vLLM endpoint still exists
+4. reuse existing experiment/run state where appropriate
+5. never overwrite completed workload datasets or benchmark runs
+
+If the GPU is no longer available, start a new GPU instance and reconnect
+the VPS workflow to the new vLLM endpoint.
+
+
+## 7. Safety Rules
+
+- Never release the GPU while the VPS still points to vLLM.
+- Always switch the VPS back to DeepSeek before GPU release.
+- Never overwrite an existing benchmark run.
+- Do not append runs to an experiment if its experimental conditions changed.
+- Keep persistent experiment data on the VPS rather than the temporary GPU.
+- Validate the complete RAG pipeline before running benchmark experiments.
+
+
+## 8. Quick Reference
+
+- START (`./gpu_vllm.sh start`)
+discover GPU node (aliyun CLI, tag-based)
+    → gpu/setup.sh
+    → gpu/start_vllm.sh
+    → deploy/switch_vllm.sh vllm &lt;GPU_IP&gt;
+    → deploy/test_rag.sh
+
+- PREPARE (`./gpu_vllm.sh prepare`)
+benchmark/prepare_workloads.py
+    (run once per experiment, or to append runs
+     under unchanged experimental conditions)
+
+- BENCHMARK (`./gpu_vllm.sh benchmark`)
+for each pending run in the workload manifest:
+    scp workload to GPU
+    → benchmark/run_vllm_bench.sh (on the GPU node)
+    → copy results back to VPS and validate them
+    → benchmark/run_rag_bench.py (on the VPS)
+    → update results/&lt;experiment_id&gt;/&lt;run_id&gt;/status.json
+
+- STOP (`./gpu_vllm.sh stop`)
+deploy/switch_vllm.sh deepseek
+    → deploy/test_rag.sh
+    → stop the remote vLLM process on the GPU node
+    → temporary GPU can be released
+
+</code></pre>
+
+
+</details>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": [], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
