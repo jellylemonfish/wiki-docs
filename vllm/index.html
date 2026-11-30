@@ -12,7 +12,7 @@
         <link rel="prev" href="../rag/evaluation/">
       
       
-        <link rel="next" href="../mkdocs/">
+        <link rel="next" href="../analysis-pipeline/">
       
       
         
@@ -23,7 +23,7 @@
     
     
       
-        <title>GPU/vLLM与推理Benchmark - Shien's AI Infrastructure wiki</title>
+        <title>GPU/vLLM 与推理 Benchmark - Shien's AI Infrastructure wiki</title>
       
     
     
@@ -100,7 +100,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              GPU/vLLM与推理Benchmark
+              GPU/vLLM 与推理 Benchmark
             
           </span>
         </div>
@@ -304,7 +304,7 @@
   <span class="md-ellipsis">
     
   
-    Linux基础
+    Linux 基础
   
 
     
@@ -381,34 +381,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../docker/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    容器化部署
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../fastapi/" class="md-nav__link">
         
   
@@ -416,7 +388,7 @@
   <span class="md-ellipsis">
     
   
-    API服务化
+    API 服务化
   
 
     
@@ -445,6 +417,34 @@
     
   
     日志监控
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    容器化部署
   
 
     
@@ -556,7 +556,7 @@
   <span class="md-ellipsis">
     
   
-    LLM API接入
+    LLM API 接入
   
 
     
@@ -576,26 +576,15 @@
   
   
   
-    
-    
-    
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
+    <li class="md-nav__item">
+      <a href="../serving-config/" class="md-nav__link">
         
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
-        
-          
-          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
-            
   
   
   <span class="md-ellipsis">
     
   
-    RAG知识库
+    配置归属与后端架构
   
 
     
@@ -603,19 +592,11 @@
   
   
 
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_2">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    RAG知识库
+      </a>
+    </li>
   
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
+              
             
               
                 
@@ -631,7 +612,7 @@
   <span class="md-ellipsis">
     
   
-    RAG项目总览
+    RAG 项目总览
   
 
     
@@ -659,7 +640,7 @@
   <span class="md-ellipsis">
     
   
-    RAG离线建库
+    RAG 离线建库
   
 
     
@@ -687,7 +668,7 @@
   <span class="md-ellipsis">
     
   
-    RAG数据存储检索
+    RAG 数据存储与检索
   
 
     
@@ -715,7 +696,7 @@
   <span class="md-ellipsis">
     
   
-    RAG服务接入
+    RAG 服务接入
   
 
     
@@ -743,7 +724,7 @@
   <span class="md-ellipsis">
     
   
-    RAG性能评估
+    RAG 性能评估
   
 
     
@@ -752,14 +733,6 @@
   
 
       </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
     </li>
   
 
@@ -788,7 +761,7 @@
   <span class="md-ellipsis">
     
   
-    GPU/vLLM与推理Benchmark
+    GPU/vLLM 与推理 Benchmark
   
 
     
@@ -806,7 +779,7 @@
   <span class="md-ellipsis">
     
   
-    GPU/vLLM与推理Benchmark
+    GPU/vLLM 与推理 Benchmark
   
 
     
@@ -862,6 +835,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="3. GPU 节点发现与运行前提">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#vllm-pin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        vLLM 版本锁定（pin）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -879,10 +869,49 @@
   <a href="#5" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. 停止与释放、与当前边界
+        5. 后端切换契约与停止流程
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="5. 后端切换契约与停止流程">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        切换的原子性与退出码
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        停止与释放
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        当前边界
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -901,6 +930,34 @@
   
 </nav>
       
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../analysis-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark 数据集分析
+  
+
+    
+  </span>
+  
+  
+
+      </a>
     </li>
   
 
@@ -967,6 +1024,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../git/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Git 工作流
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../mkdocs/" class="md-nav__link">
         
   
@@ -995,34 +1080,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../git/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    git工作流
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../chat-ui/" class="md-nav__link">
         
   
@@ -1030,7 +1087,7 @@
   <span class="md-ellipsis">
     
   
-    chat UI开发
+    Chat UI 开发
   
 
     
@@ -1218,6 +1275,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="3. GPU 节点发现与运行前提">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#vllm-pin" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        vLLM 版本锁定（pin）
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1235,10 +1309,49 @@
   <a href="#5" class="md-nav__link">
     <span class="md-ellipsis">
       
-        5. 停止与释放、与当前边界
+        5. 后端切换契约与停止流程
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="5. 后端切换契约与停止流程">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#_1" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        切换的原子性与退出码
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        停止与释放
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#_3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        当前边界
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1272,10 +1385,10 @@
 
 <h1 id="gpu-vllm-gpu">自建 GPU 推理：vLLM 部署与 GPU 生命周期管理</h1>
 <p>在完成 RAG v1 之后，系统进入了自建推理阶段：在临时 GPU 节点上用 vLLM 托管 Qwen3-8B，暴露 OpenAI 兼容的推理 API，并让 VPS 上的 FastAPI/RAG 服务可以在托管 DeepSeek API 与自建 vLLM 两个后端之间切换。同时，为了回答"自建推理到底值不值"这个问题，我们还搭建了一套可复现的推理性能 Benchmark 工作流。</p>
-<p><em>Date: 2026-10-20 17:12:51</em></p>
+<p><em>Date: 2026-10-20 17:12:51（2026-11-30 更新：补充版本锁定、切换退出码与停机编排的当前行为）</em></p>
 <blockquote>
-<p>开发顺序：← <a href="../rag/evaluation/">上一节：RAG性能评估</a></p>
-<p><code>fastapi-demo/VLLM_README.md</code> 保存了该工作流的英文参考文档，本节是对其的中文说明与补充，其README.md 全文可以在第6小节看到。</p>
+<p>开发顺序：← <a href="../rag/evaluation/">上一节：RAG性能评估</a> ｜ <a href="../analysis-pipeline/">下一节：Benchmark数据集分析</a> →</p>
+<p><code>fastapi-demo/VLLM_README.md</code> 保存了该工作流的英文参考文档，也是这套操作契约的规范来源；本节是对其的中文说明与补充，README 全文快照可以在第 6 小节看到。若本节与仓库中的 README 有出入，以仓库文件为准。</p>
 </blockquote>
 <hr />
 <h3 id="1">1. 双后端架构</h3>
@@ -1310,15 +1423,15 @@
 </tr>
 <tr>
 <td><code>gpu/setup.sh</code></td>
-<td>初始化临时 GPU 环境：校验 NVIDIA 驱动与 Python 版本、创建独立 venv、用 uv 安装 vLLM 等依赖、生成 <code>gpu/.env.gpu</code> 配置</td>
+<td>初始化临时 GPU 环境：校验 NVIDIA 驱动与 Python 版本、创建独立 venv、用 uv 安装依赖、生成 <code>gpu/.env.gpu</code> 配置；安装前后校验 vLLM 版本 pin（见第 3 节）</td>
 </tr>
 <tr>
 <td><code>gpu/start_vllm.sh</code></td>
-<td>校验 venv、vLLM 与 CUDA 后，前台启动 vLLM OpenAI 兼容服务（可配置 prefix caching、显存利用率、max_model_len、dtype）</td>
+<td>校验 venv、vLLM 与 CUDA 后，前台启动 vLLM OpenAI 兼容服务（可配置 prefix caching、显存利用率、max_model_len、dtype）；serve 前再次比对版本 pin，并原子写入 <code>gpu/serving_snapshot.json</code> 启动快照（PID + boot ID + 进程启动时间绑定服务实例，同时记录 <code>.env.gpu</code> 的 SHA256）</td>
 </tr>
 <tr>
 <td><code>deploy/switch_vllm.sh</code></td>
-<td>VPS 侧后端切换：探测 GPU 节点的 <code>/v1/models</code>，改写 <code>.env</code> 并重启 FastAPI 服务</td>
+<td>VPS 侧后端切换：探测 GPU 节点的 <code>/v1/models</code>，原子化改写 <code>.env</code>（临时文件 + rename，含 <code>.env.bak</code> 备份与 SHA256 校验的回滚）并重启 FastAPI 服务；退出码语义见第 5 节</td>
 </tr>
 <tr>
 <td><code>deploy/test_rag.sh</code></td>
@@ -1350,6 +1463,14 @@
 <li>GPU 节点上已按 <code>GPU_PROJECT_ROOT</code>（默认 <code>/root/ai-infra/fastapi-demo</code>）检出项目，包含 <code>gpu/</code> 与 <code>benchmark/</code> 下的 GPU 侧脚本。</li>
 </ul>
 <p><code>start</code> 阶段的完整流程为：发现 GPU 节点 → 校验 SSH 连通性与 GPU 侧项目文件 → 执行 <code>gpu/setup.sh</code> 初始化环境 → 通过 <code>nohup</code> 启动 <code>gpu/start_vllm.sh</code>（PID 与日志保存在 GPU 节点的 <code>gpu/vllm.pid</code> / <code>gpu/vllm.log</code>）→ 轮询 <code>/v1/models</code> 等待 vLLM 就绪（默认超时 600 秒，若进程提前退出则输出日志尾部并失败）→ <code>switch_vllm.sh vllm &lt;GPU_IP&gt;</code> 切换 VPS 后端 → <code>test_rag.sh</code> 验证完整 RAG 链路。</p>
+<h4 id="vllm-pin">vLLM 版本锁定（pin）</h4>
+<p>在跑通第一轮实验之后，我们发现 <code>gpu/requirements.txt</code> 中的 <code>vllm[bench]</code> 没有任何版本约束：每次重新部署临时 GPU 节点，解析器都可能装出不同的 vLLM 版本，而安装与启动环节只打印版本、从不比对，版本漂移会在不报错的情况下继续运行。因此当前实现把 <code>gpu/requirements.txt</code> 定义为部署时的版本契约：</p>
+<ul>
+<li><code>gpu/setup.sh</code> 在安装<strong>之前</strong>解析 requirements 中的 vLLM 声明：要求恰好一条声明、且必须是 <code>==</code> 精确锁定（支持 <code>vllm[bench]==x.y.z</code> 这类 extras 写法）。声明缺失、重复、浮动或区间写法都会在安装前直接失败，而不是静默安装解析器选出的任意版本；</li>
+<li>安装完成后，<code>setup.sh</code> 再比对实际安装的 <code>vllm.__version__</code> 与声明的 pin，不一致即失败——防止复用旧 venv 或解析异常导致的环境漂移；</li>
+<li><code>gpu/start_vllm.sh</code> 在 serve 之前再做一次同样的比对，即使 setup 成功后 venv 被单独修改，也无法绕过这道检查直接启动服务。</li>
+</ul>
+<p>需要特别注意的是：<strong>当前仓库的 <code>gpu/requirements.txt</code> 尚未写入精确 pin</strong>（仍是 <code>vllm[bench]</code>）。也就是说，此刻执行 <code>./gpu_vllm.sh start</code> 会在 setup 阶段按预期 fail-fast 中止——这是设计上的保护行为，而不是安装失败事故。要恢复启动流程，需要先在 GPU 节点上实测确认可用的 vLLM 版本，再把该版本以 <code>vllm[bench]==&lt;实测版本&gt;</code> 的形式写入 <code>gpu/requirements.txt</code>。在未经 GPU 实测之前，不应把任何猜测的版本号写进 pin。</p>
 <h3 id="4-benchmark">4. Benchmark 工作流</h3>
 <p>Workload 的准备与 benchmark 的执行是两个独立的步骤：</p>
 <pre><code class="language-bash">./gpu_vllm.sh prepare      # 为实验创建/追加 workload run（每个实验至少执行一次）
@@ -1364,16 +1485,69 @@
 <li>在 VPS 上执行 <code>run_rag_bench.py</code>：读取 <code>rag_cases.json</code> 中的固定用例（闲聊、单文档检索、精准事实、设计选型、跨文档综合、故障排查、错误前提、知识缺失、覆盖边界、全局综合共 10 条），通过生产 <code>/chat</code> 接口请求并借助 <code>include_timing=true</code> 获取 RAG 内部各阶段耗时，同时按关键词与期望来源做基础正确性判定；</li>
 <li>更新 run 状态到 <code>results/&lt;experiment_id&gt;/&lt;run_id&gt;/status.json</code>。</li>
 </ol>
-<p>已完成的 run 在重复执行时会被跳过，因此中断的 benchmark session 可以通过再次运行 <code>./gpu_vllm.sh benchmark</code> 续跑。第一轮实验 <code>qwen_a10_v1</code>（Qwen3-8B on A10）已按此流程完成 3 个 run，结果保存在 <code>results/qwen_a10_v1/</code>。</p>
-<h3 id="5">5. 停止与释放、与当前边界</h3>
+<p>已完成的 run 在重复执行时会被跳过，因此中断的 benchmark session 可以通过再次运行 <code>./gpu_vllm.sh benchmark</code> 续跑。第一轮实验 <code>qwen_a10_v1</code>（Qwen3-8B on A10）已按此流程完成 3 个 run，结果保存在 <code>results/qwen_a10_v1/</code>。这些原始结果的后续清洗与规范数据集构建由 <code>analysis/</code> 管线完成，见 <a href="../analysis-pipeline/">Benchmark 数据集分析管线</a>。</p>
+<h3 id="5">5. 后端切换契约与停止流程</h3>
+<h4 id="_1">切换的原子性与退出码</h4>
+<p><code>deploy/switch_vllm.sh</code> 现在是一次完整的事务，而不是简单的"改写 <code>.env</code> + 重启"：</p>
+<ol>
+<li>（仅切向 vLLM 时）先探测 GPU 节点的 <code>/v1/models</code> 端点，确认服务可用并自动记录实际 served model 名称，不触碰任何状态；</li>
+<li>获取事务锁：Linux 上优先使用 <code>flock</code>，不可用时退回 <code>mkdir</code> 锁目录（可移植兜底，带持有者 PID + 进程启动时间校验与 stale lock 破除）；并发调用最多等待 <code>FLOCK_TIMEOUT</code>（默认 30 秒）后失败，不触碰任何状态；</li>
+<li>记录 <code>.env</code> 的 mode 与 owner:group，并用 <code>cp -p</code> 备份为 <code>.env.bak</code>；</li>
+<li>在同目录创建临时文件完成全部键修改，最后一次 <code>mv</code> 原子替换 <code>.env</code>，并保持原有文件属性——属性无法保留时拒绝切换；因此任意时刻配置要么是旧值、要么是新值，不存在部分更新态；</li>
+<li>重启 <code>fastapi-demo.service</code> 并分三级验证：<code>systemctl restart</code> 成功 → unit active → <code>http://127.0.0.1:8000/</code> 就绪；</li>
+<li>写入后任何一步失败，则从 <code>.env.bak</code> 原子恢复 <code>.env</code>，用 SHA256 与备份逐位校验，再重启并重新检查服务健康。</li>
+</ol>
+<p>退出码承载切换后的状态，上层编排依赖它做决策：</p>
+<table>
+<thead>
+<tr>
+<th>退出码</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>SWITCH_OK：切换完成，服务健康</td>
+</tr>
+<tr>
+<td>1</td>
+<td>前置校验失败（未改变任何状态）</td>
+</tr>
+<tr>
+<td>2</td>
+<td>ROLLBACK_OK：切换失败，但旧配置已恢复且服务重新健康</td>
+</tr>
+<tr>
+<td>3</td>
+<td>ROLLBACK_DEGRADED：配置已恢复，但服务不健康，需要人工介入</td>
+</tr>
+<tr>
+<td>4</td>
+<td>ROLLBACK_FAILED：切换失败且无法恢复旧配置，需要人工介入</td>
+</tr>
+</tbody>
+</table>
+<p>注意退出码 2 在语义上是"恢复成功"，但它仍是非零退出码——把它当成切换成功是危险的，因为此时 VPS 实际仍指向旧后端。</p>
+<h4 id="_2">停止与释放</h4>
 <p><code>./gpu_vllm.sh stop</code> 的顺序是刻意安排的：先 <code>switch_vllm.sh deepseek</code> 把 VPS 后端切回 DeepSeek，再 <code>test_rag.sh</code> 验证 RAG 服务在 DeepSeek 后端下正常，<strong>之后</strong>才停止 GPU 节点上的远程 vLLM 进程。只有完成这一步，临时 GPU 才可以安全释放。</p>
-<p>但是现在的版本依旧存在一些局限：</p>
+<p>停机流程会显式解释切换脚本的退出码，而不是被 <code>set -e</code> 静默中止：</p>
 <ul>
-<li>后端切换是"改写 <code>.env</code> + 重启服务"的静态切换，不是按请求的动态模型路由；</li>
+<li>切换返回 0：继续验证与停机；</li>
+<li>切换返回 2：回滚成功意味着 <strong>VPS 仍配置为 vLLM</strong>——GPU 还在被使用，因此有意保留 GPU 与远程 vLLM 进程，<code>stop</code> 以非零退出并打印告警；排查重启失败原因后重新执行 <code>stop</code>；</li>
+<li>切换返回 3 / 4：配置状态不可信，同样保留 GPU，需要人工介入后才能重试；</li>
+<li>切换返回其他任何非零码：没有确认的状态变化，保留 GPU。</li>
+</ul>
+<p>如果切换成功后 <code>test_rag.sh</code> 回归失败：此时 VPS 已经回到 DeepSeek、不再依赖 GPU，因此远程 vLLM 仍会正常停止，但 <code>stop</code> 最终以非零退出，把回归失败如实反映出来。换言之，<strong>停机命令的非零退出 + GPU 仍在运行是刻意保护，不是停机失败</strong>；反过来，"GPU 已停止"也不等于"回归通过"，最终以退出码为准。</p>
+<h4 id="_3">当前边界</h4>
+<ul>
+<li>后端切换是"原子改写 <code>.env</code> + 重启服务"的静态切换，不是按请求的动态模型路由；</li>
 <li>GPU 节点的发现依赖阿里云 CLI 与固定标签约定，尚不支持多云或多实例并行；</li>
-<li>Benchmark 的正确性判定是关键词与来源匹配级别的回归检查，不替代对回答质量的人工评估（人工 evaluation 的结论见 <a href="../rag/evaluation/">RAG性能评估</a>）。</li>
+<li>Benchmark 的正确性判定是关键词与来源匹配级别的回归检查，不替代对回答质量的人工评估（人工 evaluation 的结论见 <a href="../rag/evaluation/">RAG性能评估</a>）；</li>
+<li>vLLM 以外的依赖（<code>modelscope</code>、<code>ninja</code>、<code>uv</code> 及全部传递依赖）仍未锁定，完整依赖环境的可复现性是已知债务。</li>
 </ul>
 <h3 id="6">6. 工作流英文参考文档</h3>
+<p>以下为 <code>fastapi-demo/VLLM_README.md</code> 的全文快照，与仓库文件在 2026-11-30 时点保持一致；该文件是这套工作流操作契约的规范来源，此后若有更新以仓库文件为准。</p>
 <details close="true">
 <summary>工作流文档</summary>
 
@@ -1512,10 +1686,44 @@ GPU-node lifecycle and vLLM serving.
 Responsibilities:
 - validate GPU environment
 - prepare Python/vLLM environment
+- enforce the declared vLLM version pin (see below)
 - start Qwen through vLLM
 - expose the inference endpoint
+- record the launch configuration as a serving snapshot
+  (`gpu/serving_snapshot.json`, written atomically before the vLLM
+  process starts; it binds PID + boot ID + process start time to the
+  exact server instance and records the SHA256 of `.env.gpu`)
 
 This directory does not modify the VPS backend.
+
+#### vLLM version pinning
+
+`gpu/requirements.txt` is the deploy-time contract for the vLLM
+version. Both `gpu/setup.sh` and `gpu/start_vllm.sh` resolve the
+declared vLLM requirement with the same rules:
+
+- exactly one vLLM requirement must exist;
+- it must be pinned with an exact `==` version
+  (extras such as `vllm[bench]==x.y.z` are supported).
+
+Anything else aborts before any installation or serving starts:
+
+- no vLLM requirement: setup aborts;
+- duplicate vLLM declarations: setup aborts;
+- floating, ranged, or otherwise non-exact declaration: setup aborts
+  instead of letting the resolver pick an uncontrolled version.
+
+`gpu/setup.sh` additionally compares the declared pin against the
+actually installed `vllm.__version__` after installation, and
+`gpu/start_vllm.sh` re-runs the same comparison before serving, so a
+venv that drifted after a successful setup cannot start serving
+silently.
+
+The pinned version must be one that has been verified on the actual
+GPU node. Do not write a guessed or untested version into
+`gpu/requirements.txt`: with no exact pin in place, the workflow fails
+fast at the setup stage by design, and that failure is the intended
+protection, not a malfunction.
 
 
 ### deploy/
@@ -1527,6 +1735,43 @@ Responsibilities:
 - discover/connect to the current GPU endpoint
 - restart the FastAPI service when required
 - validate direct inference and the complete RAG pipeline
+
+#### Backend switching contract
+
+`deploy/switch_vllm.sh` switches the VPS backend atomically, with
+rollback on failure:
+
+1. (vllm direction only) probe the GPU node's `/v1/models` endpoint
+   and detect the served model name before touching any state;
+2. acquire a transaction lock (`flock` on Linux, with a portable
+   `mkdir` lock-directory fallback) held across the whole transaction;
+   concurrent invocations wait up to `FLOCK_TIMEOUT` (default 30s) and
+   then fail without touching any state;
+3. record the current `.env` mode and owner:group, and back it up to
+   `.env.bak`;
+4. write the new configuration to a temporary file in the same
+   directory and atomically rename it over `.env`, preserving the
+   original file attributes (the switch refuses to proceed if the
+   attributes cannot be preserved);
+5. restart `fastapi-demo.service` and verify it in three stages:
+   `systemctl restart` succeeds, the unit is active, and the service
+   answers on `http://127.0.0.1:8000/` within `READINESS_TIMEOUT`;
+6. on any post-write failure, restore `.env` from `.env.bak`
+   atomically, verify the restore by SHA256 against the backup,
+   restart, and re-check service health.
+
+Exit codes carry the resulting state:
+
+| Code | Meaning |
+| --- | --- |
+| 0 | SWITCH_OK — backend switched, service healthy |
+| 1 | validation/pre-check failure; no state changed |
+| 2 | ROLLBACK_OK — switch failed; previous `.env` restored and service verified healthy again |
+| 3 | ROLLBACK_DEGRADED — `.env` restored, but the service is not healthy; manual intervention required |
+| 4 | ROLLBACK_FAILED — switch failed AND the previous `.env` could not be restored; manual intervention required |
+
+Exit code 2 is a successful recovery but still a non-zero exit:
+callers must not treat it as a completed switch.
 
 
 ### benchmark/
@@ -1560,6 +1805,10 @@ Prerequisites:
 - The project checked out on the GPU node at `GPU_PROJECT_ROOT`
   (default `/root/ai-infra/fastapi-demo`), including `gpu/setup.sh`,
   `gpu/start_vllm.sh`, and `benchmark/run_vllm_bench.sh`.
+- `gpu/requirements.txt` declares exactly one vLLM requirement with an
+  exact `==` pin (see &quot;vLLM version pinning&quot; above). Without it,
+  `gpu/setup.sh` aborts before installing anything and the start
+  workflow stops there — this fail-fast behavior is intentional.
 
 Expected lifecycle:
 
@@ -1567,9 +1816,13 @@ Expected lifecycle:
         ↓
     validate SSH connectivity and GPU-side project files
         ↓
-    initialize GPU environment (gpu/setup.sh)
+    initialize GPU environment (gpu/setup.sh;
+        verifies the declared vLLM pin before installing and
+        compares the installed version against it afterwards)
         ↓
     start vLLM (gpu/start_vllm.sh via nohup;
+        re-verifies the pin before serving and writes
+        gpu/serving_snapshot.json;
         PID and log at gpu/vllm.pid and gpu/vllm.log on the GPU node)
         ↓
     verify vLLM health (poll /v1/models, default timeout 600s;
@@ -1651,6 +1904,26 @@ Expected lifecycle:
         ↓
     GPU can be safely released
 
+The stop workflow interprets the switch exit codes explicitly:
+
+- switch exit 0: continue with validation and remote shutdown;
+- switch exit 2 (rollback OK): the VPS is healthy but still configured
+  for vLLM — the GPU is still in use, so the remote vLLM process is
+  intentionally left running and the stop command exits non-zero with
+  an explanatory warning;
+- switch exit 3 / 4 (degraded or failed rollback): configuration state
+  is not trustworthy; the GPU is left running and manual intervention
+  is required before retrying;
+- any other non-zero switch exit: no confirmed state change; the GPU
+  is left running.
+
+If the RAG regression (`deploy/test_rag.sh`) fails after a successful
+switch back to DeepSeek, the VPS no longer depends on the GPU, so the
+remote vLLM process is still stopped — but the stop command exits
+non-zero to report the regression. A non-zero stop exit together with
+a still-running GPU is therefore deliberate protection, not a broken
+shutdown.
+
 
 ## 4. Experiment Data
 
@@ -1687,6 +1960,21 @@ Existing runs are never overwritten.
 If experimental conditions change, create a new experiment ID instead
 of appending runs to the existing experiment.
 
+Benchmark results are stored on the VPS under:
+
+    results/&lt;experiment_id&gt;/
+    ├── metadata.json               # experiment-level: model, GPU, vLLM version
+    └── &lt;run_id&gt;/
+        ├── status.json             # run lifecycle status (gpu_vllm.sh)
+        ├── run_metadata.json       # seed, dataset SHA256, concurrency order
+        ├── gpu.csv                 # per-second GPU monitoring samples
+        ├── concurrency_&lt;N&gt;/
+        │   ├── benchmark.json      # vllm bench serve result for concurrency N
+        │   └── stdout.log
+        └── rag/
+            ├── rag_requests.jsonl  # per-case end-to-end RAG results
+            └── rag_summary.json    # success/correctness rates, latency stats
+
 
 ## 5. Environment Boundaries
 
@@ -1699,10 +1987,13 @@ The VPS contains:
 - experiment state and results
 
 Important Python dependencies include:
-- FastAPI
-- OpenAI client
-- ChromaDB
-- Transformers
+- FastAPI + Uvicorn (service)
+- OpenAI client (both LLM backends)
+- ChromaDB (vector store)
+- zai-sdk (Zhipu embedding API)
+- langchain-text-splitters (document chunking)
+- Transformers + ModelScope (tokenizer download for workload
+  preparation)
 
 
 ### GPU node
@@ -1746,6 +2037,11 @@ the VPS workflow to the new vLLM endpoint.
 - Do not append runs to an experiment if its experimental conditions changed.
 - Keep persistent experiment data on the VPS rather than the temporary GPU.
 - Validate the complete RAG pipeline before running benchmark experiments.
+- Pin only a vLLM version that has been verified on the actual GPU
+  node; never write a guessed version into `gpu/requirements.txt`.
+- Treat a non-zero `stop` exit that leaves the GPU running as
+  intentional protection; investigate the reported stage before
+  retrying instead of releasing the GPU.
 
 
 ## 8. Quick Reference
@@ -1772,7 +2068,11 @@ for each pending run in the workload manifest:
 
 - STOP (`./gpu_vllm.sh stop`)
 deploy/switch_vllm.sh deepseek
+    (exit 2/3/4 or other non-zero: GPU intentionally left running,
+     stop exits non-zero with an explanatory warning)
     → deploy/test_rag.sh
+    (regression failure still stops remote vLLM,
+     but the stop command exits non-zero)
     → stop the remote vLLM process on the GPU node
     → temporary GPU can be released
 

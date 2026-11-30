@@ -12,7 +12,7 @@
         <link rel="prev" href="../fastapi/">
       
       
-        <link rel="next" href="../tailscale/">
+        <link rel="next" href="../docker/">
       
       
         
@@ -306,7 +306,7 @@
   <span class="md-ellipsis">
     
   
-    Linux基础
+    Linux 基础
   
 
     
@@ -383,34 +383,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../docker/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    容器化部署
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../fastapi/" class="md-nav__link">
         
   
@@ -418,7 +390,7 @@
   <span class="md-ellipsis">
     
   
-    API服务化
+    API 服务化
   
 
     
@@ -558,6 +530,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    容器化部署
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../tailscale/" class="md-nav__link">
         
   
@@ -647,7 +647,7 @@
   <span class="md-ellipsis">
     
   
-    LLM API接入
+    LLM API 接入
   
 
     
@@ -667,26 +667,15 @@
   
   
   
-    
-    
-    
-    
-    
-    <li class="md-nav__item md-nav__item--nested">
-      
+    <li class="md-nav__item">
+      <a href="../serving-config/" class="md-nav__link">
         
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
-        
-          
-          <label class="md-nav__link" for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
-            
   
   
   <span class="md-ellipsis">
     
   
-    RAG知识库
+    配置归属与后端架构
   
 
     
@@ -694,19 +683,11 @@
   
   
 
-            <span class="md-nav__icon md-icon"></span>
-          </label>
-        
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_4_2">
-            <span class="md-nav__icon md-icon"></span>
-            
-  
-    RAG知识库
+      </a>
+    </li>
   
 
-          </label>
-          <ul class="md-nav__list" data-md-scrollfix>
+              
             
               
                 
@@ -722,7 +703,7 @@
   <span class="md-ellipsis">
     
   
-    RAG项目总览
+    RAG 项目总览
   
 
     
@@ -750,7 +731,7 @@
   <span class="md-ellipsis">
     
   
-    RAG离线建库
+    RAG 离线建库
   
 
     
@@ -778,7 +759,7 @@
   <span class="md-ellipsis">
     
   
-    RAG数据存储检索
+    RAG 数据存储与检索
   
 
     
@@ -806,7 +787,7 @@
   <span class="md-ellipsis">
     
   
-    RAG服务接入
+    RAG 服务接入
   
 
     
@@ -834,7 +815,7 @@
   <span class="md-ellipsis">
     
   
-    RAG性能评估
+    RAG 性能评估
   
 
     
@@ -843,14 +824,6 @@
   
 
       </a>
-    </li>
-  
-
-              
-            
-          </ul>
-        </nav>
-      
     </li>
   
 
@@ -870,7 +843,35 @@
   <span class="md-ellipsis">
     
   
-    GPU/vLLM与推理Benchmark
+    GPU/vLLM 与推理 Benchmark
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../analysis-pipeline/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Benchmark 数据集分析
   
 
     
@@ -945,6 +946,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../git/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Git 工作流
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../mkdocs/" class="md-nav__link">
         
   
@@ -973,34 +1002,6 @@
   
   
     <li class="md-nav__item">
-      <a href="../git/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    git工作流
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
       <a href="../chat-ui/" class="md-nav__link">
         
   
@@ -1008,7 +1009,7 @@
   <span class="md-ellipsis">
     
   
-    chat UI开发
+    Chat UI 开发
   
 
     
@@ -1227,7 +1228,7 @@
 
 
 <h1 id="_1">服务维护的关键：日志与请求链路</h1>
-<p>我们在之前的docker和nginx章节都有简单提到如何调取log（日志），现在讲讲为什么需要它。服务程序跑起来了，并不意味着服务可维护。</p>
+<p>在 docker 和 nginx 等章节中，我们已经简单接触过如何调取 log（日志），现在讲讲为什么需要它。服务程序跑起来了，并不意味着服务可维护。</p>
 <p>当<code>curl</code>返回了错误代码，只知道失败是没有意义的，我们接下来就要排查请求到底到达了服务链条的哪一层级——就像是高中生学理科的那样，真正有用的学习不是一直刷题犯错误，而是整理错题本，明晰到底是哪里出现了问题。日志便是我们确认错误犯在哪里的好工具。</p>
 <p><em>Date: 2026-09-16 22:45:41</em></p>
 <blockquote>
