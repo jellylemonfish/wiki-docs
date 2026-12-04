@@ -1177,7 +1177,7 @@
 <li>将chat UI 迭代到了 v4。</li>
 <li>新增aboutme章节内容。</li>
 </ol>
-<p><strong>v0.04</strong> <em>Date 2026-10-20（版本记录日期，非功能完成日期）</em></p>
+<p><strong>v0.04</strong> <em>Date 2026-10-20</em></p>
 <ol>
 <li>LLM 调用层重构：由单一 DeepSeek API 调用发展为 DeepSeek/vLLM 双后端可切换结构。<code>rag/llm.py</code> 通过 <code>LLM_PROVIDER</code> 环境变量分发后端，两个后端均走 OpenAI 兼容接口；切换由 <code>deploy/switch_vllm.sh</code> 改写配置并重启服务完成，尚不支持按请求的动态模型路由。</li>
 <li>接入 Qwen3-8B/vLLM：建立临时 GPU 节点的初始化、vLLM 服务启动与生命周期管理工作流（<code>gpu/setup.sh</code>、<code>gpu/start_vllm.sh</code>、<code>gpu_vllm.sh</code>），GPU 节点通过阿里云 CLI 按标签发现并经由 SSH 远程操作。</li>
@@ -1185,6 +1185,17 @@
 <li>建立自动化 Benchmark 工作流：<code>benchmark/prepare_workloads.py</code> 生成带 seed 与 SHA256 校验的可复现 workload；<code>benchmark/run_vllm_bench.sh</code> 在并发 1/2/4/8 下测量 TTFT/TPOT/ITL/E2E 延迟与吞吐并采集 GPU 监控数据；<code>benchmark/run_rag_bench.py</code> 通过生产 <code>/chat</code> 接口执行端到端 RAG benchmark。</li>
 <li>补充实验运行状态管理：workload manifest、run 级 <code>status.json</code>、结果回传完整性校验与断点续跑机制；第一轮实验 <code>qwen_a10_v1</code> 已完成 3 个 run。</li>
 <li>技术文档更新：新增 GPU/vLLM 与推理 Benchmark 章节，修正 RAG 各章节中与当前实现不一致的代码示例与描述。</li>
+</ol>
+<p><strong>v0.05</strong> <em>Date 2026-12-04</em></p>
+<ol>
+<li>完善 LLM 配置与 Provider 抽象：<code>DEEPSEEK_MODEL</code> 支持环境变量覆盖并保持原默认值；新增 <code>get_llm_config()</code> 只读接口，返回脱敏后的 provider、model 与 base URL；补齐 VPS 和 GPU 配置模板。</li>
+<li>建立配置归属与实验追溯机制：明确入库模板、节点生效配置与实验 metadata 三层职责；新增 serving snapshot、配置哈希和采样参数记录，使 benchmark 能够回溯实际生效的模型、软件与 serving 配置。</li>
+<li>强化后端切换与 GPU 停机安全：<code>deploy/switch_vllm.sh</code> 支持原子写入、备份回滚、并发锁和明确的退出码状态机；<code>gpu_vllm.sh stop</code> 会解释切换结果，在回滚或状态不可信时保留 GPU，避免提前释放仍被使用的资源。</li>
+<li>增加 vLLM 版本 pin 检查：安装前要求 <code>==</code> 精确声明，安装后与启动前比对实际版本；尚未填写经过 GPU 实测的 pin 时，启动流程会按预期 fail-fast，而不是部署未经确认的版本。</li>
+<li>新增 Benchmark 数据集分析管线：<code>analysis/build_dataset.py</code> 与 <code>analysis/validate_dataset.py</code> 将原始实验结果整理为可校验的派生数据集，并在 Wiki 新增“Benchmark 数据集分析”章节。</li>
+<li>扩充本地回归体系：统一测试入口，覆盖 LLM 配置、benchmark 前置校验、编排参数传递、切换回滚与并发锁、vLLM 版本检查，并兼容 MSYS2 与原生 Linux 测试环境。</li>
+<li>完成 Wiki 文档恢复与信息架构整改：新增“配置归属与后端架构”等页面，更新 LLM、GPU/vLLM、RAG evaluation、Docker、Linux 与 MkDocs 内容，修正历史部署路径、代码摘录、配置快照和实验结论的时效性说明。</li>
+<li>建立轻量文档治理与写作规范：加入 Documentation Impact Surface、任务级影响审查、交付级 Propagation Review 和只读机械检查；Wiki 发布构建启用 <code>--strict</code>，并补充内部 Wiki Writing Guide。仓库文本文件及 Git 换行规则统一为 LF。</li>
 </ol>
 
 
