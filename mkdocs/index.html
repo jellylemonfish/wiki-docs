@@ -1349,7 +1349,7 @@ jobs:
 
       - name: Build mkdocs
         working-directory: wiki-docs
-        run: mkdocs build
+        run: mkdocs build --strict
 
       - name: Checkout public repository
         uses: actions/checkout@v4
@@ -1379,6 +1379,7 @@ jobs:
 
 </code></pre>
 <ul>
+<li>【为什么构建使用 <code>--strict</code>】MkDocs 的导航、内部链接等问题通常以 warning 报告；strict 模式把这些 warning 视为构建失败，避免公开站带着已知结构问题发布。它只在既有 Wiki 发布 Workflow 中生效，不是针对每次代码提交的文档门禁。</li>
 <li>【<code>actions/checkout@v4</code> 和 <code>actions/setup-python@v5</code> 】这些是官方已经封装好的自动化动作，我们通过<code>uses:</code>来调用。<code>actions/checkout@v4</code>指的是：使用名为checkout的action的 第四个主版本。<code>actions/setup-python@v5</code>也是同理。不过，Action也会随着Github的维护持续升级，新项目应该参考官方文档选择当前稳定版本。</li>
 <li>【<code>41898282+github-actions[bot]@users.noreply.github.com</code>】这个是GitHub Actions官方bot常用的noreply邮箱，用来给自动提交设置commit author。</li>
 <li>【为什么每一次commit都要配一次<code>pip install mkdocs-material</code>】Github Actions的每一次workflow都会从一台全新的runner开始，它本身就是一个临时环境。在任务结束之后，虚拟机都会被丢弃；所以我们在action文档里都要安装一次依赖。当然，我们其实可以通过<code>pip cache</code>和构造<code>wiki-docs/requirement.txt</code>组合配置python package 缓存。除此之外，Github也的确除了action runner之外还提供了action cache的工具，如何配置详见<a href="https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#managing-caches">官方文档</a>。但目前我们依赖并不算重，我就没有把设置做的这么麻烦。</li>
