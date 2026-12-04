@@ -1355,10 +1355,7 @@
         button.innerText = "发送中..."; // 改变按钮文本
 
         try{
-            // 注意：此处 URL 为脱敏占位符（v0.05 文档整改，2026-11-30）。
-            // 真实 Funnel 入口地址不再写入公开仓库；公开聊天功能因此暂不可用，
-            // 已登记为 Deferred Issue，恢复方式（API 代理或地址注入）待后续单独研究。
-            const response = await fetch("https://infra01.xxxxxx.ts.net/chat", {
+            const response = await fetch("https://infra01.tail85a0b8.ts.net/chat", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json"

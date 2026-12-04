@@ -1219,7 +1219,7 @@
 <p>Tailscale 本质上是一套基于 <a href="https://zh.wikipedia.org/wiki/WireGuard">WireGuard</a> 的虚拟私有网络工具。它先把用户的服务器、电脑、手机这些设备拉进一个只有用户自己能访问的私有网络，也就是 tailnet。这样，即使这些设备分布在不同公网、不同 NAT 后面，它们也可以像在同一个局域网里一样互相访问。而<code>tailscale funnel</code> 则是在这个私有网络基础上额外开一个公网入口，让互联网上的其他人也能访问某个服务。这个刚好提供了解决我们困境的方案。我们用在git小节里完成的Github Page当做我们的前端，<code>tailscale funnel</code>生成的<code>*.ts.net</code>作为我们HTTPS后端。换而言之，我们的暴露的形式大致为：</p>
 <pre><code class="language-python">https://jellylemonfish.github.io/wiki-docs/
         ↓ fetch
-https://infra01.xxxxxx.ts.net/chat
+https://infra01.tail85a0b8.ts.net/chat
         ↓ Tailscale Funnel
 http://127.0.0.1:8000/chat
         ↓
@@ -1287,8 +1287,8 @@ sudo cat /etc/iptables/rules.v4 #确认是否写入
 <pre><code>sudo tailscale funnel 8000
 </code></pre>
 <p>授权成功之后，我们得到对应网址，然后我们在另一个终端进行测试</p>
-<pre><code class="language-python">curl https://infra01.xxxxxx.ts.net/
-curl -X POST &quot;https://infra01.xxxxxx.ts.net/chat&quot; \
+<pre><code class="language-python">curl https://infra01.tail85a0b8.ts.net/
+curl -X POST &quot;https://infra01.tail85a0b8.ts.net/chat&quot; \
   -H &quot;Content-Type: application/json&quot; \
   -d '{&quot;message&quot;:&quot;hello&quot;}'
 </code></pre>
