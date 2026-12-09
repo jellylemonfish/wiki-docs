@@ -820,6 +820,89 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#5-phase-2-regression-evaluationschema-v2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Phase 2：分层 Regression Evaluation（schema v2）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Phase 2：分层 Regression Evaluation（schema v2）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.1 两层职责与执行入口
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.2 数据集与动态版本规则
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#53" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.3 指标及适用范围
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#54" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.4 实验文件与可重复性
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#55-810" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.5 与历史 8/10 口径的区别
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-schema-v2-baseline2026-12-09" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Schema v2 首次 Baseline（2026-12-09）
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1210,6 +1293,89 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#5-phase-2-regression-evaluationschema-v2" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5. Phase 2：分层 Regression Evaluation（schema v2）
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="5. Phase 2：分层 Regression Evaluation（schema v2）">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#51" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.1 两层职责与执行入口
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#52" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.2 数据集与动态版本规则
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#53" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.3 指标及适用范围
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#54" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.4 实验文件与可重复性
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#55-810" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        5.5 与历史 8/10 口径的区别
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#6-schema-v2-baseline2026-12-09" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        6. Schema v2 首次 Baseline（2026-12-09）
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -1362,7 +1528,7 @@
 </tbody>
 </table>
 <blockquote>
-<p>注（2026-11-30）：第 9 题的结论"当前 corpus 缺少作者署名信息"记录的是 2026-09-17 评估当时的语料状态。<code>aboutme.md</code> 在 v0.03（2026-09-28）加入知识库后，该问题今天已经可以从语料中回答；上表与下文对话记录作为该轮评估的历史记录保留，不做改写。需要注意的是，固化进 <code>benchmark/rag_cases.json</code> 的自动化用例 <code>author_01</code> 仍然是 <code>expected_source: null</code> 加空关键词列表——按 <code>run_rag_bench.py</code> 的判定逻辑，这类用例只校验回答非空，既不验证拒答、也不要求召回 <code>aboutme.md</code>。也就是说，语料变化后该用例的回归强度已经名不副实，是否把它更新为"期望召回 aboutme.md"留待下一轮 evaluation 决定。</p>
+<p>注（2026-11-30）：第 9 题的结论"当前 corpus 缺少作者署名信息"记录的是 2026-09-17 评估当时的语料状态。<code>aboutme.md</code> 在 v0.03（2026-09-28）加入知识库后，该问题今天已经可以从语料中回答；上表与下文对话记录作为该轮评估的历史记录保留，不做改写。在 schema v1 中，自动用例 <code>author_01</code> 仍是 <code>expected_source: null</code> 加空关键词列表，只校验回答非空，既不验证拒答、也不要求召回 <code>aboutme.md</code>，因此语料变化后其回归强度已经名不副实。Phase 2 已将自动用例修正为期望召回 <code>aboutme.md</code> 并覆盖作者标识；上述历史回答与原始实验文件仍保持不变。</p>
 </blockquote>
 <details>
 <summary> 完整的对话测试记录 </summary>
@@ -1579,9 +1745,230 @@ mkdocs.md
 <p>在引入自建 vLLM 推理后端后（见 <a href="../../vllm/">GPU/vLLM 与推理 Benchmark</a>），evaluation 从纯人工测试扩展出了两层自动化评估：</p>
 <ol>
 <li><strong>RAG 回归测试</strong>（<code>deploy/test_rag.sh</code>）：在后端切换（DeepSeek ↔ vLLM）之后执行。vLLM 后端下会先做一次直连推理 sanity check，再调用生产 <code>/chat</code> 接口运行 3 条固定回归用例（Tailscale 选型、Nginx 职责、Chroma 职责），逐条校验回答非空、包含预期关键词且来源包含预期文档，全部通过才视为后端切换成功。</li>
-<li><strong>端到端 RAG Benchmark</strong>（<code>benchmark/run_rag_bench.py</code>）：读取 <code>benchmark/rag_cases.json</code> 中的固定用例集——它把本轮人工评估的 10 个问题固化成了可重复执行的用例（chitchat、single_document、fact_lookup、design_rationale、cross_document、troubleshooting、false_premise、missing_knowledge、coverage_boundary、global_synthesis 各一条）。脚本通过生产 <code>/chat</code> 接口逐条请求，借助 <code>include_timing=true</code> 获取 <code>retrieval_ms</code>、<code>prompt_build_ms</code>、<code>generation_ms</code>、<code>total_rag_ms</code> 四项内部耗时，同时记录客户端端到端延迟，并按"关键词 + 期望来源"做基础正确性判定。结果以 request 级 JSONL 与汇总 JSON（成功率、正确率、各阶段 mean/median 延迟）写入 <code>results/&lt;experiment_id&gt;/&lt;run_id&gt;/rag/</code>。</li>
+<li><strong>端到端 RAG Benchmark</strong>（<code>benchmark/run_rag_bench.py</code>）：读取 <code>benchmark/rag_cases.json</code> 中的固定用例集。最初的数据集把本轮人工评估的 10 个问题固化成了可重复执行的用例（chitchat、single_document、fact_lookup、design_rationale、cross_document、troubleshooting、false_premise、missing_knowledge、coverage_boundary、global_synthesis 各一条）。脚本通过生产 <code>/chat</code> 接口逐条请求，借助 <code>include_timing=true</code> 获取 <code>retrieval_ms</code>、<code>prompt_build_ms</code>、<code>generation_ms</code>、<code>total_rag_ms</code> 四项内部耗时，同时记录客户端端到端延迟。schema v1 的历史实验按"关键词 + 期望来源"计算 correctness，并以 request 级 JSONL 与汇总 JSON 写入 <code>results/&lt;experiment_id&gt;/&lt;run_id&gt;/rag/</code>；Phase 2 的 schema v2 指标见下一节。</li>
 </ol>
 <p>这两层自动化评估主要服务于回归验证与后端性能对比（例如在相同用例下比较 DeepSeek 与 vLLM 后端）。需要强调的是，关键词与来源匹配的正确性判定比人工评估粗略，只用于回归与性能对比，不替代对回答质量的人工判断；本节第 2、3 部分的人工 evaluation 结论仍然是 RAG 质量的主要依据。</p>
+<hr />
+<h3 id="5-phase-2-regression-evaluationschema-v2">5. Phase 2：分层 Regression Evaluation（schema v2）</h3>
+<p>Phase 2 在现有 benchmark 上增加分层评价，而不改变生产 Retriever、Prompt、Embedding 或服务接口。首次真实 Retrieval 和 <code>/chat</code> baseline 已按本节命令完成，实验路径、结果与边界见第 6 节。</p>
+<h4 id="51">5.1 两层职责与执行入口</h4>
+<p><strong>Retrieval Evaluation</strong> 直接调用现有 <code>retrieve(query, top_k=...)</code>，读取真实 Chroma，并通过 <code>(source, chunk_id)</code> 关联索引 metadata。它回答“召回了什么”，不调用生成模型：</p>
+<pre><code class="language-text">rag_cases.json → retrieve() → Chroma metadata 关联
+             → source/version/empty/keyword 指标与检索延迟
+</code></pre>
+<p><strong>End-to-End Evaluation</strong> 继续通过真实 <code>/chat</code> 接口执行。它回答“服务返回了什么”，覆盖 HTTP 契约、可见回答、响应 sources 和端到端延迟：</p>
+<pre><code class="language-text">rag_cases.json → HTTP /chat → 可见回答与 sources 评价
+             → 请求级 JSONL、汇总 JSON、运行 metadata
+</code></pre>
+<p>在 VPS 的 <code>fastapi-demo/</code> 下，两个入口分别如下。命令以新的 <code>run_02</code> 为例，避免覆盖第 6 节已经归档的 <code>run_01</code>：</p>
+<pre><code class="language-bash"># 直接检索：18 次 Embedding 请求，不调用 LLM；只读查询 Chroma。
+.venv/bin/python benchmark/run_rag_retrieval.py \
+  --experiment-id rag_phase2_v2 \
+  --run-id run_02
+
+# 端到端：18 次 /chat 请求；每次由服务执行一次检索和一次生成。
+.venv/bin/python benchmark/run_rag_bench.py \
+  --experiment-id rag_phase2_v2 \
+  --run-id run_02 \
+  --base-url http://127.0.0.1:8000
+</code></pre>
+<p>这些命令会产生外部 API 调用和新的实验文件，只能在获得实验授权、确认模型资源与 FastAPI 健康状态后执行。两个入口都会在任何网络请求前检查目标结果是否已存在；若存在则拒绝覆盖，应使用新的 run ID。Retrieval 入口遇到请求失败或数据不一致时返回非零；端到端入口在请求失败时返回非零。启发式指标不单独控制退出码。</p>
+<h4 id="52">5.2 数据集与动态版本规则</h4>
+<p><code>benchmark/rag_cases.json</code> 当前共有 18 条：原 10 条、Phase 1 的 8 条生产回归场景。原 case_id 保持不变；<code>author_01</code> 已根据实际 <code>aboutme.md</code> 修正来源和关键词。原有字段继续有效：</p>
+<table>
+<thead>
+<tr>
+<th>字段</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>case_id</code> / <code>query</code> / <code>case_type</code></td>
+<td>稳定标识、问题与类别</td>
+</tr>
+<tr>
+<td><code>expected_source</code></td>
+<td>期望召回或响应中出现的文档；<code>null</code> 表示 Source 指标 N/A</td>
+</tr>
+<tr>
+<td><code>expected_sources</code></td>
+<td>可选的多来源列表，与旧格式兼容</td>
+</tr>
+<tr>
+<td><code>expected_keywords</code></td>
+<td>必要词面事实；为空时 Keyword Coverage 为 N/A</td>
+</tr>
+<tr>
+<td><code>expected_version</code></td>
+<td>固定版本，或动态标记 <code>latest</code> / <code>previous</code></td>
+</tr>
+<tr>
+<td><code>expected_empty</code></td>
+<td>是否期望空 Retrieval；端到端层只检查响应 sources 是否为空</td>
+</tr>
+<tr>
+<td><code>forbidden_facts</code></td>
+<td>可见回答中不应出现的词面事实</td>
+</tr>
+</tbody>
+</table>
+<p>动态版本 oracle 独立解析 <code>wiki-docs/docs/changelog.md</code>，不调用被测 Retriever 的版本选择函数。<code>latest</code> 解析为当前 Wiki 最新版本；<code>previous</code> 在 Retrieval 层要求同时召回上一版本正文和最新版本参照。缺少版本标题、非法日期、重复版本标题都会显式报错。Wiki 与索引的版本集合或日期不一致属于<strong>数据一致性问题</strong>：Retrieval 入口在发起 Embedding 请求前阻断，不能将其直接归类为检索算法失败。</p>
+<p>固定 <code>v0.05</code> 用例的八项关键词来自实际 changelog；动态 latest/previous 用例不把 v0.05 永久写成未来答案。关键词命中只是词面覆盖，不等于语义正确或回答完整。</p>
+<h4 id="53">5.3 指标及适用范围</h4>
+<p>所有汇总指标都记录 <code>numerator</code>、<code>denominator</code> 和 <code>value</code>。不适用时逐条字段为 <code>null</code>，汇总分母为 0、值为 <code>null</code>，不进入平均。</p>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>层级</th>
+<th>计算方式</th>
+<th>不能证明什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Request Success Rate</td>
+<td>两层</td>
+<td>成功完成检索，或 HTTP 成功且 <code>/chat</code> 响应契约有效</td>
+<td>内容正确</td>
+</tr>
+<tr>
+<td>Source Hit Rate</td>
+<td>两层</td>
+<td>有来源预期的用例中，全部预期来源出现的比例</td>
+<td>回答逐句有引用</td>
+</tr>
+<tr>
+<td>Version Accuracy</td>
+<td>Retrieval</td>
+<td>有版本预期且非空检索的用例中，实际 metadata 版本集合等于预期集合的比例</td>
+<td>生成回答使用了正确版本</td>
+</tr>
+<tr>
+<td>Empty Retrieval Accuracy</td>
+<td>Retrieval</td>
+<td>声明 <code>expected_empty</code> 的用例中，实际 chunk 空状态符合预期的比例</td>
+<td>拒答语义自然</td>
+</tr>
+<tr>
+<td>Empty Sources Accuracy</td>
+<td>End-to-End</td>
+<td>声明 <code>expected_empty</code> 的用例中，响应 sources 空状态符合预期的比例</td>
+<td>内部 Retriever 必然为空</td>
+</tr>
+<tr>
+<td>Chunk Keyword Coverage</td>
+<td>Retrieval</td>
+<td>召回 chunk 正文中命中的预期关键词数 / 全部适用关键词数</td>
+<td>语义召回完整</td>
+</tr>
+<tr>
+<td>Answer Keyword Coverage</td>
+<td>End-to-End</td>
+<td>可见回答中命中的预期关键词数 / 全部适用关键词数</td>
+<td>事实正确、表达完整</td>
+</tr>
+<tr>
+<td>Forbidden Facts Pass Rate</td>
+<td>End-to-End</td>
+<td>有 forbidden facts 的用例中，可见回答未出现这些字符串的比例</td>
+<td>不存在其他形式的虚构</td>
+</tr>
+<tr>
+<td>Latency</td>
+<td>两层</td>
+<td>检索延迟；或服务内部各阶段与客户端总延迟的 mean/median</td>
+<td>统计显著性</td>
+</tr>
+</tbody>
+</table>
+<p><code>automatic_valid</code> 只合并来源、版本和空状态等确定性断言；<code>heuristic_valid</code> 只合并关键词和 forbidden facts 等词面检查。<code>semantic_quality</code> 固定记录为 <code>not_evaluated</code>，需要人工审查。端到端评价不会根据回答中的版本号推断 Retriever 的版本定位，也不会把空 sources 当作内部检索为空的直接证据。</p>
+<p>schema v2 会先移除完整的 <code>&lt;think&gt;...&lt;/think&gt;</code> 内容，再评价可见回答；未闭合的尾部 think 块也不会进入关键词判断。原始 <code>answer</code> 和分离后的 <code>visible_answer</code> 都保存在逐条结果中。</p>
+<h4 id="54">5.4 实验文件与可重复性</h4>
+<p>Retrieval 结果位于 <code>results/&lt;experiment_id&gt;/&lt;run_id&gt;/retrieval/</code>：</p>
+<pre><code class="language-text">retrieval_requests.jsonl       # 每条的 source、version、chunk ID、distance、content 与评价依据
+retrieval_summary.json         # 分子、分母、指标值与检索延迟
+retrieval_run_metadata.json    # 本次实验条件
+</code></pre>
+<p>端到端结果仍位于 <code>results/&lt;experiment_id&gt;/&lt;run_id&gt;/rag/</code>：</p>
+<pre><code class="language-text">rag_requests.jsonl
+rag_summary.json
+rag_run_metadata.json
+</code></pre>
+<p>两个入口使用 <code>evaluation_schema_version: "2.0"</code>，记录开始/结束时间、Git commit 与 dirty 状态、dataset SHA256、Embedding 代码观察值、top_k 及索引信息。<code>index_content_sha256</code> 根据稳定排序后的 chunk ID、document 和 metadata 计算，只是<strong>索引内容指纹</strong>，不是完整向量或二进制数据库指纹。</p>
+<p>配置证据分为三类：</p>
+<ul>
+<li><code>llm</code> 与 <code>embedding</code>：Evaluation 进程观察值；</li>
+<li><code>service_llm</code>：当前接口无法确认，记录为 <code>unknown</code>，Retrieval 层为 <code>not_applicable</code>；</li>
+<li>端到端 <code>top_k</code>：接口未暴露，记录为 <code>unknown</code>。本机索引观察值也标记为 <code>evaluation_process_not_service_confirmed</code>，不冒充远程生产状态。</li>
+</ul>
+<h4 id="55-810">5.5 与历史 8/10 口径的区别</h4>
+<p>schema v1 在完整回答中搜索关键词，可能让 <code>&lt;think&gt;</code> 推理文本满足预期；<code>expected_source: null</code> 和空关键词用例也只会得到较弱的非空回答检查。历史 <code>qwen_a10_v1/run_03</code> 的 10/10 请求成功、8/10 correctness 及其原始 JSONL 全部保留，不重算、不覆盖。</p>
+<p>schema v2 不再输出语义含糊的新版 <code>correctness_rate</code>，而是分别报告确定性断言、词面启发式指标和未评价的语义质量。因此，新版结果不能直接与历史 8/10 做同口径涨跌比较；首次真实运行应建立新的 baseline。</p>
+<hr />
+<h3 id="6-schema-v2-baseline2026-12-09">6. Schema v2 首次 Baseline（2026-12-09）</h3>
+<p>首次 baseline 保存在 <code>results/rag_phase2_v2/run_01/</code>，Retrieval 与 End-to-End 分别执行一次，每组 18 条且全部执行成功。两组 dataset SHA256 均为 <code>bf935b05b606026349efab7306f391a751cceb7afc856fd1d3e0a90420831f6c</code>；观察到的 collection count 均为 203，<code>index_content_sha256</code> 均为 <code>caab052e7ef04e4fdcbee1b09dc463c1242d98a51eab91a7af9361c0cae2a826</code>。实验后复核该内容指纹未变化，FastAPI 未重启，Chroma 未重建。</p>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th style="text-align: right;">Retrieval</th>
+<th style="text-align: right;">End-to-End</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Request Success Rate</td>
+<td style="text-align: right;">18/18</td>
+<td style="text-align: right;">18/18，HTTP 均为 200</td>
+</tr>
+<tr>
+<td>Source Hit Rate</td>
+<td style="text-align: right;">10/11</td>
+<td style="text-align: right;">10/11</td>
+</tr>
+<tr>
+<td>Version Accuracy</td>
+<td style="text-align: right;">4/4</td>
+<td style="text-align: right;">N/A</td>
+</tr>
+<tr>
+<td>Empty Retrieval / Sources Accuracy</td>
+<td style="text-align: right;">8/8</td>
+<td style="text-align: right;">8/8</td>
+</tr>
+<tr>
+<td>Keyword Coverage</td>
+<td style="text-align: right;">23/25</td>
+<td style="text-align: right;">22/25</td>
+</tr>
+<tr>
+<td>Forbidden Facts Pass Rate</td>
+<td style="text-align: right;">N/A</td>
+<td style="text-align: right;">1/1</td>
+</tr>
+<tr>
+<td>客户端总延迟 mean / median</td>
+<td style="text-align: right;">N/A</td>
+<td style="text-align: right;">3873.399 / 3324.921 ms</td>
+</tr>
+<tr>
+<td>Retrieval 延迟 mean / median</td>
+<td style="text-align: right;">282.352 / 250.445 ms</td>
+<td style="text-align: right;">263.035 / 267.145 ms</td>
+</tr>
+</tbody>
+</table>
+<p>完整数值以两层各自的 <code>*_summary.json</code> 为准，逐条证据位于对应的 <code>*_requests.jsonl</code>。服务端实际 LLM 配置和 top_k 没有由 <code>/chat</code> 暴露，metadata 中保持 <code>unknown</code>；Evaluation 进程观察到的 provider/model 不冒充服务端确认值。</p>
+<p>本轮质量信号包括：</p>
+<ul>
+<li><code>author_01</code> 两层都未召回 <code>aboutme.md</code>，作者关键词覆盖均为 0/1，归为来源召回不足。实际回答明确说无法确定作者，没有编造姓名。</li>
+<li><code>pipeline_01</code> 的 chunk 关键词覆盖为 2/3，可见回答为 1/3；回答仍围绕传统 Nginx 链路，缺少 GitHub Pages，生成层还缺少 Tailscale 关键词。这是定位线索，不能仅凭两次独立执行证明因果。</li>
+<li><code>changelog_v005_01</code> 两层关键词均为 8/8；两个动态最新版本用例都列出 v0.05 的 8 项更新，上一版本用例列出 v0.04 的 6 项更新，未知版本回答“暂时无法确定”且 sources 为空。</li>
+<li><code>changelog_general_01</code> 的自动 source/empty 检查通过，但实际回答称“文档中未出现 v0.04”，与实际 Wiki 不符。该例说明自动指标通过不等于语义正确，已留作人工语义验收问题，未通过修改数据或评价标准隐藏。</li>
+</ul>
+<p>两层独立执行，不能保证相同 case_id 使用完全相同的 chunks。上述结果作为 schema v2 的可追溯 baseline 和问题定位材料，不与 schema v1 的 8/10 correctness 直接比较，也不代表全部语义质量已经验收。</p>
 
 
 
