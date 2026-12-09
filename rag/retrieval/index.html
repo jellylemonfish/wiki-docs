@@ -1338,8 +1338,7 @@ def get_collection():
     collection = client.get_or_create_collection(name=COLLECTION_NAME)
     return collection
 
-def save_chunks(chunks: list[dict]):
-    collection = get_collection()
+def _upsert_chunks(collection, chunks: list[dict]):
     ids = []
     documents = []
     embeddings = []
@@ -1348,10 +1347,14 @@ def save_chunks(chunks: list[dict]):
         ids.append(f&quot;{chunk['source']}_{chunk['chunk_id']}&quot;)
         documents.append(chunk[&quot;content&quot;])
         embeddings.append(chunk[&quot;embedding&quot;])
-        metadatas.append({
+        metadata = {
             &quot;source&quot;: chunk[&quot;source&quot;],
             &quot;chunk_id&quot;: chunk[&quot;chunk_id&quot;],
-        })
+        }
+        for key in (&quot;version&quot;, &quot;date&quot;):
+            if key in chunk:
+                metadata[key] = chunk[key]
+        metadatas.append(metadata)
     collection.upsert(
         ids=ids,
         documents=documents,
@@ -1359,6 +1362,19 @@ def save_chunks(chunks: list[dict]):
         metadatas=metadatas,
     )
 
+def save_chunks(chunks: list[dict]):
+    &quot;&quot;&quot;Upsert chunks without deleting existing records.&quot;&quot;&quot;
+    _upsert_chunks(get_collection(), chunks)
+    print(f&quot;Saved {len(chunks)} chunks to the vector store.&quot;)
+
+def replace_chunks(chunks: list[dict]):
+    &quot;&quot;&quot;Replace the full collection and remove stale IDs.&quot;&quot;&quot;
+    collection = get_collection()
+    existing_ids = set(collection.get()[&quot;ids&quot;])
+    _upsert_chunks(collection, chunks)
+    stale_ids = sorted(existing_ids - {f&quot;{chunk['source']}_{chunk['chunk_id']}&quot; for chunk in chunks})
+    if stale_ids:
+        collection.delete(ids=stale_ids)
     print(f&quot;Saved {len(chunks)} chunks to the vector store.&quot;)
 </code></pre>
 
@@ -1367,8 +1383,8 @@ def save_chunks(chunks: list[dict]):
 <p>要点如下：</p>
 <ul>
 <li>使用 <code>PersistentClient</code> : 索引会被保存到磁盘，而不是只存在于当前 Python 进程的内存中。服务重启后仍可继续使用已有索引，无需为每次用户请求重新读取文档、切分并生成 embedding。</li>
-<li><code>upsert</code> ：可以批量插入或更新向量数据，保证了向量存储的一致性和高效性。不是 <code>add()</code>。<code>add()</code> 在再次写入相同 ID 时会发生重复冲突；而 <code>upsert()</code> 会在 ID 已存在时更新对应内容。因此，在 Markdown 文档更新后，可以安全地重新运行建库流程。</li>
-<li><code>metadata</code> 相关： id 由 <code>source + chunk_id</code> 组成。例如 <code>nginx.md_3</code>。metadata 保存文档来源和 chunk 编号，使检索结果不仅能返回文本，也能追溯它来自哪一篇工程文档。</li>
+<li><code>upsert</code> 与全量替换：<code>save_chunks()</code> 只插入或更新传入记录，不删除其他source，适用于增量写入；<code>replace_chunks()</code> 用于全量建库，在upsert成功后删除本次全量集合之外的旧ID。重复全量建库保持幂等，文档缩短、重命名或切分策略变化后也不会留下陈旧向量。</li>
+<li><code>metadata</code> 相关： id 由 <code>source + chunk_id</code> 组成。例如 <code>nginx.md_3</code>。metadata 保存文档来源和 chunk 编号，使检索结果不仅能返回文本，也能追溯它来自哪一篇工程文档。版本型更新日志还会保存 <code>version</code> 和 <code>date</code>，用于显式版本过滤和最新版本识别。</li>
 </ul>
 <h3 id="2">2. 在线检索</h3>
 <p>知识库建立完成后，<code>retriever.py</code> 负责把用户问题转换为 query embedding，并在 Chroma 中搜索最相近的文档片段。我是这么设计的：</p>
@@ -1380,7 +1396,7 @@ def save_chunks(chunks: list[dict]):
 from .embedding import embed_text
 from .vector_store import get_collection
 
-def retrieve(query:str, top_k:int=3) -&gt; list[dict]:
+def retrieve(query:str, top_k:int=6) -&gt; list[dict]:
     &quot;&quot;&quot;
     Retrieve the most relevant chunks for a query
     &quot;&quot;&quot;
@@ -1392,6 +1408,7 @@ def retrieve(query:str, top_k:int=3) -&gt; list[dict]:
     results = collection.query(
         query_embeddings=[query_embedding],
         n_results=top_k,
+        where=_changelog_where(query, collection),
     )
 
     retrieved_chunks = []
@@ -1410,8 +1427,8 @@ def retrieve(query:str, top_k:int=3) -&gt; list[dict]:
 </details>
 
 <ul>
-<li><code>collection.query()</code> 会比较 query embedding 与库中所有 chunk embedding 的距离，并返回最相近的结果。返回的 distance 可以用于观察检索排序和排查异常，但 v1 暂不以固定距离阈值过滤结果。</li>
-<li><code>top_k</code> 参数控制返回的最相似文档片段数量。目前我们知识库只有几十个chunk，所以我们固定<code>top_k =3</code>， 返回三个候选片段通常已经足够覆盖一个工程问题所需的定义、配置和操作步骤了。更大的 <code>top_k</code> 会返回更多候选片段，但也可能带来噪声。总之需要在后续的 evaluation中，根据实际召回结果来调整该参数。</li>
+<li><code>collection.query()</code> 会比较 query embedding 与候选 chunk embedding 的距离，并返回最相近的结果。普通问题不使用metadata filter；更新日志问题由 <code>_changelog_where()</code> 增加 <code>source=changelog.md</code> 过滤，显式版本号会进一步过滤对应 <code>version</code>，最新及上一个版本会根据已校验的 <code>date</code> 和数值版本号定位；上一个版本查询会同时返回最新版和上一版chunk，为模型提供相对版本关系。缺失、冲突或非法metadata会显式报错，不会静默选择其他版本。返回的 distance 可以用于观察检索排序和排查异常，但 v1 暂不以固定距离阈值过滤结果。</li>
+<li><code>top_k</code> 参数控制返回的最相似文档片段数量。当前默认 <code>top_k=6</code>，为同一版本的多个正文chunk及跨文档问题保留召回余量。更大的 <code>top_k</code> 也可能带来噪声，因此仍需结合实际召回结果持续评估；版本标题与正文分离的问题应先通过切分修复，不能只依赖增大 <code>top_k</code>。</li>
 </ul>
 <h3 id="3-context">3. 将检索结果组织为context</h3>
 <p>通常我们希望将检索到的多个文档片段组织成一个整体的 context，以便在生成回答时提供更完整的背景信息。我们希望负责这个的 <code>prompt.py</code> 返回内容大致如下面的格式：</p>

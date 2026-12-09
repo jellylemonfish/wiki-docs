@@ -1319,32 +1319,63 @@ def load_markdown_files() -&gt; list[dict]:
 <pre><code>{ &quot;source&quot;: &quot;nginx.md&quot;, &quot;chunk_id&quot;: 3, &quot;content&quot;: &quot;...&quot; }
 </code></pre>
 <p>其中<code>source</code>表示该chunk来源的原始文档，<code>chunk_id</code>是该文档中chunk的编号，<code>content</code>是chunk的具体内容。</p>
-<p>我们第一版RAG的切分工具是使用LangChain提供的<code>MarkdownTextSplitter</code>:</p>
-<pre><code>from .ingest import load_markdown_files
+<p>当前切分仍以LangChain提供的<code>MarkdownTextSplitter</code>为基础。对于使用粗体版本号记录更新的文档，会先按版本区间切分，再把版本标题附加到该版本的每个正文chunk，避免版本标题与更新条目失去关联：</p>
+<pre><code>import re
+
+from .ingest import load_markdown_files
 from langchain_text_splitters import MarkdownTextSplitter
 
-def split_markdown_files() -&gt; list[dict]:
-    &quot;&quot;&quot;
-    Split the content of markdown files into smaller chunks.
-    &quot;&quot;&quot;
+_VERSION_HEADING_RE = re.compile(
+    r&quot;^\*\*(?P&lt;version&gt;v\d+\.\d+)\*\*\s+\*Date (?P&lt;date&gt;\d{4}-\d{2}-\d{2})[^\n]*$&quot;,
+    re.MULTILINE | re.IGNORECASE,
+)
 
+def _split_markdown_text(splitter, text: str) -&gt; list[str]:
+    matches = list(_VERSION_HEADING_RE.finditer(text))
+    if not matches:
+        return splitter.split_text(text)
+
+    chunks = []
+    preamble = text[:matches[0].start()].strip()
+    if preamble:
+        chunks.extend(splitter.split_text(preamble))
+
+    for index, match in enumerate(matches):
+        section_end = matches[index + 1].start() if index + 1 &lt; len(matches) else len(text)
+        heading = match.group(0)
+        body = text[match.end():section_end].strip()
+        body_chunks = splitter.split_text(body) if body else []
+        if not body_chunks:
+            chunks.append(heading)
+        else:
+            chunks.extend(f&quot;{heading}\n\n{chunk}&quot; for chunk in body_chunks)
+
+    return chunks
+
+def split_markdown_files() -&gt; list[dict]:
     splitter = MarkdownTextSplitter(
         chunk_size=1000,
         chunk_overlap=150,
-    )    
+    )
 
     chunks = []
 
     for doc in load_markdown_files():
-        for chunk_id, text in enumerate(splitter.split_text(doc[&quot;content&quot;])):
-            chunks.append({
+        for chunk_id, text in enumerate(_split_markdown_text(splitter, doc[&quot;content&quot;])):
+            chunk = {
                 &quot;source&quot;: doc[&quot;source&quot;],
                 &quot;chunk_id&quot; : chunk_id,
                 &quot;content&quot;: text
-            })
+            }
+            heading = _VERSION_HEADING_RE.search(text)
+            if heading:
+                chunk[&quot;version&quot;] = heading.group(&quot;version&quot;).lower()
+                chunk[&quot;date&quot;] = heading.group(&quot;date&quot;)
+            chunks.append(chunk)
 
     return chunks
 </code></pre>
+<p>版本型chunk还会保存小写的 <code>version</code> 和 ISO 格式的 <code>date</code>，供在线检索识别显式版本及最新版本。普通Markdown文档仍按原有方式切分。</p>
 <p><code>chunk_size=1000</code> 表示每个 chunk 的目标最大长度约为 1000 个字符；<code>chunk_overlap=150</code> 表示相邻 chunk 会保留约 150 个字符的重叠区域。重叠的作用是降低文本恰好在关键句中间被截断的风险：即使某一句话跨越切分边界，前后两个 chunk 仍会共享一部分上下文。</p>
 <p>我们最开始的参数是 <code>chunk_size=500, chunk_overlap=150</code>，这个配置让单个 chunk 较短，并通过较大的 overlap 尽量保留上下文。但在实际打印并检查切分结果后，发现项目文档并不只是纯文本 Markdown，其中还包含 HTML 页面结构、CSS 样式与 JavaScript 函数。较小的 chunk 容易将一段完整的 <code>&lt;style&gt;</code>、<code>&lt;script&gt;</code> 或函数实现从中间切开，导致检索到的文本缺少必要上下文。最终，我们适当增大了chunk的大小，并降低overlap，避免重复内容过多而产生大量近似检索结果。</p>
 <blockquote>
@@ -1401,7 +1432,7 @@ def embed_text(text: str) -&gt; list:
 
 <pre><code class="language-python">from .splitter import split_markdown_files
 from .embedding import embed_chunks
-from .vector_store import save_chunks,get_collection
+from .vector_store import replace_chunks, get_collection
 
 def build_index():
     chunks = split_markdown_files()
@@ -1410,7 +1441,7 @@ def build_index():
     embedded_chunks = embed_chunks(chunks)
     print(f&quot;Embedded chunks: {len(embedded_chunks)}&quot;)
 
-    save_chunks(embedded_chunks)
+    replace_chunks(embedded_chunks)
 
     collection = get_collection()
     print(f&quot;Collection count after save: {collection.count()}&quot;)
