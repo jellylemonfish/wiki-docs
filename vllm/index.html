@@ -1389,6 +1389,7 @@
 <blockquote>
 <p>开发顺序：← <a href="../rag/evaluation/">上一节：RAG性能评估</a> ｜ <a href="../analysis-pipeline/">下一节：Benchmark数据集分析</a> →</p>
 <p><code>fastapi-demo/VLLM_README.md</code> 保存了该工作流的英文参考文档，也是这套操作契约的规范来源；本节是对其的中文说明与补充，README 全文快照可以在第 6 小节看到。若本节与仓库中的 README 有出入，以仓库文件为准。</p>
+<p>2026-12-11 补充：Phase 1/2 新增 <code>gpu_experiment.sh</code> 统一入口，以 VPS 持久化 session 和精确 Instance ID 绑定执行 <code>prepare</code> / <code>run</code>，并提供结构化环境报告。Run 会阻断双端代码 dirty，在启动前校验 workload、数据集和 run 状态，并以 <code>config_sha256</code> 固定包含 concurrency 在内的实验身份。详细阶段边界见 <code>fastapi-demo/docs/GPU-EXPERIMENT-WORKFLOW.md</code>；后续 Collect、释放审批与真实云验收仍未实施。</p>
 </blockquote>
 <hr />
 <h3 id="1">1. 双后端架构</h3>
@@ -1476,11 +1477,11 @@
 <pre><code class="language-bash">./gpu_vllm.sh prepare      # 为实验创建/追加 workload run（每个实验至少执行一次）
 ./gpu_vllm.sh benchmark    # 执行 manifest 中所有未完成的 run
 </code></pre>
-<p><code>prepare</code> 在 VPS 上运行 <code>prepare_workloads.py</code>：为每个 run 分配永久的 run ID（<code>run_01</code>、<code>run_02</code>……），用受控随机种子生成固定输入/输出 token 长度的确定性 JSONL 数据集，并把 seed、SHA256 哈希等写入 <code>benchmark/datasets/&lt;experiment_id&gt;/manifest.json</code>。已有 run 永远不会被覆盖；如果实验条件（模型、prompt 数、输入/输出长度）发生变化，<code>prepare</code> 会拒绝追加，要求使用新的 experiment ID。<code>benchmark</code> 要求 manifest 已存在，否则直接失败——它自己不会生成 workload。</p>
+<p><code>prepare</code> 在 VPS 上运行 <code>prepare_workloads.py</code>：为每个 run 分配永久的 run ID（<code>run_01</code>、<code>run_02</code>……），用受控随机种子生成固定输入/输出 token 长度的确定性 JSONL 数据集，并把 seed、SHA256 哈希等写入 <code>benchmark/datasets/&lt;experiment_id&gt;/manifest.json</code>。已有 run 永远不会被覆盖；如果实验条件（模型、prompt 数、输入/输出长度、concurrency、temperature 或 prefix caching 策略）发生变化，<code>config_sha256</code> 会随之改变，追加操作会被拒绝，应使用新的 experiment ID。<code>benchmark</code> 要求 manifest 已存在，否则直接失败——它自己不会生成 workload。新的统一 <code>gpu_experiment.sh run</code> 只在 manifest 缺失时先调用一次 workload 准备，并在 serving 前检查数据集 hash 与已有 run 状态。</p>
 <p>对于每个待执行的 run，<code>benchmark</code> 的流程是：</p>
 <ol>
 <li>用 <code>scp</code> 把该 run 的 workload 数据集与 manifest 同步到 GPU 节点；</li>
-<li>在 GPU 节点上执行 <code>run_vllm_bench.sh</code>：以并发档位 1、2、4、8 依次运行 <code>vllm bench serve</code>，记录 TTFT / TPOT / ITL / E2E 延迟（50/95/99 分位）、吞吐量与失败请求数；同时用 <code>nvidia-smi</code> 每秒采集一次 GPU 利用率、显存、温度与功耗，写入 <code>gpu.csv</code>；</li>
+<li>在 GPU 节点上执行 <code>run_vllm_bench.sh</code>：以可配置的并发档位（默认 1、2、4、8，可通过 <code>BENCH_CONCURRENCY_LEVELS</code> 调整）依次运行 <code>vllm bench serve</code>，记录 TTFT / TPOT / ITL / E2E 延迟（50/95/99 分位）、吞吐量与失败请求数；同时用 <code>nvidia-smi</code> 每秒采集一次 GPU 利用率、显存、温度与功耗，写入 <code>gpu.csv</code>；</li>
 <li>把结果拷回 VPS 并校验完整性（<code>run_metadata.json</code>、<code>gpu.csv</code>、每个并发档位的 <code>concurrency_&lt;N&gt;/benchmark.json</code>）；</li>
 <li>在 VPS 上执行 <code>run_rag_bench.py</code>：读取 <code>rag_cases.json</code> 中的固定用例（闲聊、单文档检索、精准事实、设计选型、跨文档综合、故障排查、错误前提、知识缺失、覆盖边界、全局综合共 10 条），通过生产 <code>/chat</code> 接口请求并借助 <code>include_timing=true</code> 获取 RAG 内部各阶段耗时，同时按关键词与期望来源做基础正确性判定；</li>
 <li>更新 run 状态到 <code>results/&lt;experiment_id&gt;/&lt;run_id&gt;/status.json</code>。</li>
@@ -1567,6 +1568,21 @@ The workflow is designed to:
 - run reproducible benchmark experiments
 - preserve benchmark state across temporary GPU instances
 - restore the VPS backend before GPU release
+
+## Session-based workflow
+
+The session-based workflow is being implemented in the five frozen phases in
+`docs/GPU-EXPERIMENT-WORKFLOW.md`. Phase 1 provides `gpu_experiment.sh` for
+persistent sessions and exact Instance ID binding. Phase 2 adds independent
+`prepare` and `run` commands, persisted environment reports, clean-worktree
+checks, pre-serving workload/state validation, and immutable experiment config
+hashes with configurable concurrency. Later phase boundaries remain unchanged
+until their respective implementations.
+
+Kimi or any other operator must not be the only state store. Session manifests,
+`events.jsonl`, experiment results, and cleanup reports live on the VPS or in the
+project archive. Recovery starts from those files and newly observed cloud,
+process, provider, and result state—not from conversation memory.
 
 ## 1. Architecture
 
@@ -1796,10 +1812,12 @@ A normal GPU session follows three stages.
 
 Prerequisites:
 
-- Alibaba Cloud CLI (`aliyun`) configured on the VPS. The GPU node is
-  discovered with `aliyun ecs DescribeInstances`, filtered by tag
+- Alibaba Cloud CLI (`aliyun`) configured on the VPS. Legacy direct calls
+  discover the GPU with `aliyun ecs DescribeInstances`, filtered by tag
   (default `role=ai-infra-gpu`, region default `cn-shenzhen`).
-  Exactly one running instance must match.
+  Exactly one running instance must match. Session-bound calls through
+  `gpu_experiment.sh` instead query the persisted exact Instance ID with
+  `--InstanceIds` and reject a missing or different returned instance.
 - SSH access from the VPS to the GPU node's VPC private IP
   (default user `root`).
 - The project checked out on the GPU node at `GPU_PROJECT_ROOT`
@@ -1812,7 +1830,7 @@ Prerequisites:
 
 Expected lifecycle:
 
-    discover GPU node (aliyun CLI, tag-based)
+    discover GPU node (aliyun CLI, exact Instance ID or legacy tag)
         ↓
     validate SSH connectivity and GPU-side project files
         ↓
@@ -1853,7 +1871,8 @@ For each pending run, the benchmark workflow:
     copy workload dataset + manifest to the GPU node (scp)
         ↓
     run benchmark/run_vllm_bench.sh on the GPU node
-        (vllm bench serve at concurrency levels 1, 2, 4, 8;
+        (vllm bench serve at configurable concurrency levels
+         (BENCH_CONCURRENCY_LEVELS, default 1,2,4,8);
          TTFT / TPOT / ITL / E2E latency, percentiles 50/95/99,
          request and token throughput, failed requests;
          GPU utilization / memory / temperature / power
@@ -2047,7 +2066,7 @@ the VPS workflow to the new vLLM endpoint.
 ## 8. Quick Reference
 
 - START (`./gpu_vllm.sh start`)
-discover GPU node (aliyun CLI, tag-based)
+discover GPU node (aliyun CLI, exact Instance ID or legacy tag)
     → gpu/setup.sh
     → gpu/start_vllm.sh
     → deploy/switch_vllm.sh vllm &lt;GPU_IP&gt;
@@ -2075,7 +2094,6 @@ deploy/switch_vllm.sh deepseek
      but the stop command exits non-zero)
     → stop the remote vLLM process on the GPU node
     → temporary GPU can be released
-
 </code></pre>
 
 
