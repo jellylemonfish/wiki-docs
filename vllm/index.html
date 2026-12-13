@@ -866,6 +866,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#41-phase-3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 独立结果回收（Phase 3）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#5" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1306,6 +1317,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#41-phase-3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.1 独立结果回收（Phase 3）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#5" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1389,7 +1411,7 @@
 <blockquote>
 <p>开发顺序：← <a href="../rag/evaluation/">上一节：RAG性能评估</a> ｜ <a href="../analysis-pipeline/">下一节：Benchmark数据集分析</a> →</p>
 <p><code>fastapi-demo/VLLM_README.md</code> 保存了该工作流的英文参考文档，也是这套操作契约的规范来源；本节是对其的中文说明与补充，README 全文快照可以在第 6 小节看到。若本节与仓库中的 README 有出入，以仓库文件为准。</p>
-<p>2026-12-11 补充：Phase 1/2 新增 <code>gpu_experiment.sh</code> 统一入口，以 VPS 持久化 session 和精确 Instance ID 绑定执行 <code>prepare</code> / <code>run</code>，并提供结构化环境报告。Run 会阻断双端代码 dirty，在启动前校验 workload、数据集和 run 状态，并以 <code>config_sha256</code> 固定包含 concurrency 在内的实验身份。详细阶段边界见 <code>fastapi-demo/docs/GPU-EXPERIMENT-WORKFLOW.md</code>；后续 Collect、释放审批与真实云验收仍未实施。</p>
+<p>2026-12-11 补充：Phase 1/2 新增 <code>gpu_experiment.sh</code> 统一入口，以 VPS 持久化 session 和精确 Instance ID 绑定执行 <code>prepare</code> / <code>run</code>，并提供结构化环境报告。Run 会阻断双端代码 dirty，在启动前校验 workload、数据集和 run 状态，并以 <code>config_sha256</code> 固定包含 concurrency 在内的实验身份。Phase 3 新增独立 <code>collect</code>，支持断点回传、hash 冲突隔离、metadata/语义验证及独立 collection 状态。详细阶段边界见 <code>fastapi-demo/docs/GPU-EXPERIMENT-WORKFLOW.md</code>；后续释放审批与真实云验收仍未实施。</p>
 </blockquote>
 <hr />
 <h3 id="1">1. 双后端架构</h3>
@@ -1487,6 +1509,20 @@
 <li>更新 run 状态到 <code>results/&lt;experiment_id&gt;/&lt;run_id&gt;/status.json</code>。</li>
 </ol>
 <p>已完成的 run 在重复执行时会被跳过，因此中断的 benchmark session 可以通过再次运行 <code>./gpu_vllm.sh benchmark</code> 续跑。第一轮实验 <code>qwen_a10_v1</code>（Qwen3-8B on A10）已按此流程完成 3 个 run，结果保存在 <code>results/qwen_a10_v1/</code>。这些原始结果的后续清洗与规范数据集构建由 <code>analysis/</code> 管线完成，见 <a href="../analysis-pipeline/">Benchmark 数据集分析管线</a>。</p>
+<h3 id="41-phase-3">4.1 独立结果回收（Phase 3）</h3>
+<pre><code class="language-bash">bash gpu_experiment.sh collect \
+  --session &lt;session-id&gt; --experiment &lt;experiment-id&gt; --run &lt;run-id&gt;
+</code></pre>
+<p>Collect 不启动 vLLM、不切换 Provider、不重跑 Benchmark，也不修改 ECS。它先检查远端进程和本地 <code>status.json</code>，再按实际 concurrency 回收 GPU JSON/CSV、执行日志和 metadata，并核对 VPS 上的 RAG 原始请求、summary 与 metadata。Run 结束时的自动回传与独立 Collect 共用同一安全传输实现，不再直接覆盖不同文件。进程证据绑定 experiment/run/dataset；未匹配到进程不被解释为成功，证据不足保持 unknown/partial。</p>
+<ul>
+<li>相同文件不重复传输；缺失文件经 staging 校验后原子落盘。</li>
+<li>已存在但 hash 不同的 VPS 文件不会被覆盖，新文件进入 session 隔离区。</li>
+<li>Run 与 Collect 在同一 session 锁内完成状态检查、传输和最终写入；传输后再次核对源文件，避免接受收集期间被改写的数据。</li>
+<li><code>collection-manifest.json</code> 记录文件大小、双端 SHA256 和验证状态；<code>collection-report.json</code> 分别记录传输完整性、metadata 与语义检查结果，均以临时文件 + 原子替换写入。</li>
+<li>Benchmark 与 collection 状态独立。<code>benchmark_status=partial</code> 不阻止现有部分结果被完整回收，也不会被改成 completed。</li>
+<li>历史结果缺少新字段时保留兼容警告，不补造 <code>config_sha256</code>、session ID、Git SHA 或 RAG metadata。</li>
+<li>Collect completed 不等于整台 ECS 可释放。后续 Cleanup 必须独立检查其他进程、GPU 使用、其他实验数据、hash mismatch、quarantine 和实际 Provider 状态。真实 GPU 待验收事项集中在 <code>fastapi-demo/docs/GPU-REAL-CLOUD-ACCEPTANCE.md</code>。</li>
+</ul>
 <h3 id="5">5. 后端切换契约与停止流程</h3>
 <h4 id="_1">切换的原子性与退出码</h4>
 <p><code>deploy/switch_vllm.sh</code> 现在是一次完整的事务，而不是简单的"改写 <code>.env</code> + 重启"：</p>
@@ -1576,8 +1612,12 @@ The session-based workflow is being implemented in the five frozen phases in
 persistent sessions and exact Instance ID binding. Phase 2 adds independent
 `prepare` and `run` commands, persisted environment reports, clean-worktree
 checks, pre-serving workload/state validation, and immutable experiment config
-hashes with configurable concurrency. Later phase boundaries remain unchanged
-until their respective implementations.
+hashes with configurable concurrency. Phase 3 adds independently resumable
+`collect`, shared safe transfer for eager and independent collection, run-scoped
+process evidence, full-session mutual exclusion, source stability rechecks,
+SHA256 and metadata checks, semantic validation, and separate
+benchmark/collection states. Later phase boundaries remain unchanged until their
+respective implementations.
 
 Kimi or any other operator must not be the only state store. Session manifests,
 `events.jsonl`, experiment results, and cleanup reports live on the VPS or in the
