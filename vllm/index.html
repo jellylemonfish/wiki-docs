@@ -1433,7 +1433,7 @@
 <blockquote>
 <p>开发顺序：← <a href="../rag/evaluation/">上一节：RAG性能评估</a> ｜ <a href="../analysis-pipeline/">下一节：Benchmark数据集分析</a> →</p>
 <p><code>fastapi-demo/VLLM_README.md</code> 保存了该工作流的英文参考文档，也是这套操作契约的规范来源；本节是对其的中文说明与补充，README 全文快照可以在第 6 小节看到。若本节与仓库中的 README 有出入，以仓库文件为准。</p>
-<p>2026-12-11 补充：Phase 1/2 新增 <code>gpu_experiment.sh</code> 统一入口，以 VPS 持久化 session 和精确 Instance ID 绑定执行 <code>prepare</code> / <code>run</code>，并提供结构化环境报告。Run 会阻断双端代码 dirty，在启动前校验 workload、数据集和 run 状态，并以 <code>config_sha256</code> 固定包含 concurrency 在内的实验身份。Phase 3 新增独立 <code>collect</code>，支持断点回传、hash 冲突隔离、metadata/语义验证及独立 collection 状态。详细阶段边界见 <code>fastapi-demo/docs/GPU-EXPERIMENT-WORKFLOW.md</code>；后续释放审批与真实云验收仍未实施。</p>
+<p>2026-12-13 补充：Phase 1/2 新增 <code>gpu_experiment.sh</code> 统一入口，以 VPS 持久化 session 和精确 Instance ID 绑定执行 <code>prepare</code> / <code>run</code>，并提供结构化环境报告。Run 会阻断双端代码 dirty，在启动前校验 workload、数据集和 run 状态，并以 <code>config_sha256</code> 固定包含 concurrency 在内的实验身份。Phase 3 新增独立 <code>collect</code>，支持断点回传、hash 冲突隔离、metadata/语义验证及独立 collection 状态。Phase 4 已实现 Cleanup、当前交互审批、Release 与只读核验；真实 Ubuntu/GPU/阿里云及计费验收仍未执行。详细阶段边界见 <code>fastapi-demo/docs/GPU-EXPERIMENT-WORKFLOW.md</code>。</p>
 </blockquote>
 <hr />
 <h3 id="1">1. 双后端架构</h3>
@@ -1464,7 +1464,7 @@
 <tbody>
 <tr>
 <td><code>gpu_vllm.sh</code></td>
-<td>顶层编排：<code>start</code> / <code>prepare</code> / <code>benchmark</code> / <code>stop</code> 四个子命令</td>
+<td>底层执行引擎：环境、serving、Benchmark、Collect、Cleanup/Release 适配及旧 <code>stop</code>；统一操作入口为 <code>gpu_experiment.sh</code></td>
 </tr>
 <tr>
 <td><code>gpu/setup.sh</code></td>
@@ -1547,6 +1547,8 @@
 </ul>
 <h3 id="42-phase-4">4.2 清理、审批与释放（Phase 4）</h3>
 <pre><code class="language-bash">bash gpu_experiment.sh cleanup --session &lt;session-id&gt;
+# 每次当前用户交互生成一次；新对话必须换新值并重新明确审批。
+export GPU_INTERACTION_ID=&quot;kimi-$(date -u +%Y%m%dT%H%M%SZ)-$$&quot;
 bash gpu_experiment.sh approve --session &lt;session-id&gt; \
   --confirm-instance &lt;instance-id&gt; --plan-sha256 &lt;hash&gt;
 bash gpu_experiment.sh release --session &lt;session-id&gt; \
@@ -1554,13 +1556,13 @@ bash gpu_experiment.sh release --session &lt;session-id&gt; \
 bash gpu_experiment.sh verify-release --session &lt;session-id&gt;
 </code></pre>
 <ul>
-<li>Cleanup 校验实验状态和进程，切回 DeepSeek，验证 RAG，停止 vLLM 并生成释放计划；<strong>不调用 StopInstance/DeleteInstance</strong>。</li>
+<li>Cleanup 校验实验状态和进程，切回 DeepSeek，验证 RAG，停止 vLLM 并生成释放计划；<strong>不调用 StopInstance/DeleteInstance</strong>。completed/partial Collect 缺少持久化报告时阻断释放。</li>
 <li><code>gpu/stop_vllm.py</code> 核对 PID、boot ID 和进程启动时间，SIGTERM 后等待原进程组退出。PID 重用、kill 失败、超时或 worker 残留均阻断并保留现场。</li>
 <li>RAG 失败时可在 DeepSeek 已确认的前提下停止 vLLM，但记录 <code>cleanup_failed</code>，不得生成无条件可释放计划。</li>
-<li><code>approve</code> 只记录当前用户授权，审批具有唯一 approval ID、interaction ID 和有效期（默认 15 分钟）；过期或跨交互审批无效。<code>release</code> 必须同时满足精确 Instance ID、region、plan hash、有效审批、Provider/RAG/进程状态及未变化的资源指纹。</li>
+<li><code>approve</code> 只记录当前用户授权，审批具有唯一 approval ID、interaction ID 和有效期（默认 15 分钟）；必须显式设置 <code>GPU_INTERACTION_ID</code>，旧 <code>interactive-session</code> 默认值无效。过期或跨交互审批无效，重复审批生成新 approval ID 但不改变 plan hash。<code>release</code> 必须同时满足精确 Instance ID、region、plan hash、有效审批、Provider/RAG/进程状态及未变化的资源指纹。</li>
 <li>Plan hash 使用确定性 JSON 规范化，实际 Benchmark/Collect run 状态也参与 hash。Release 前重新 preflight，资源事实、run 状态或验证证据变化会使旧 hash 失效。审批记录独立保存。</li>
-<li>DeleteInstance 接受请求只记为 <code>releasing</code> 和 RequestId；最终 NotFound 才记 released，已覆盖资源查询完成后才记 resources_verified。失败先 Verify，不盲目重试；无释放历史或 Delete 失败的 NotFound 均不能证明释放成功。</li>
-<li>ENI、云盘、EIP、快照只读查询，不自动删除。资源验证只声明已覆盖类型，不代表账号级无其他计费资源；同标签其他 ECS 的变化会阻止 resources_verified。</li>
+<li>DeleteInstance 响应必须包含 RequestId，接受请求只记为 <code>releasing</code>；缺少 RequestId 属于不确定失败。最终 NotFound 才记 released，已覆盖资源查询完成后才记 resources_verified。失败先 Verify，不盲目重试；无释放历史或 Delete 失败的 NotFound 均不能证明释放成功。</li>
+<li>ENI、云盘、EIP、快照只读查询，不自动删除。非空 <code>NextToken</code> 会被拒绝，不能把截断分页当作完整清单。资源验证只声明已覆盖类型，不代表账号级无其他计费资源；同标签其他 ECS 的变化会阻止 resources_verified。ECS 观测与 Release Plan 状态独立持久化。</li>
 <li>云调用具有超时和异常记录。Billing 独立为 <code>unknown → pending_settlement → verified_external</code>，释放实例不等于计费终止。</li>
 </ul>
 <p>这四个概念必须分开：Terminate process、Stop instance、Release instance、Billing termination。当前未实现 StopInstance 自动化。</p>
@@ -1717,7 +1719,8 @@ High-level flow:
                                │
                                ▼
                     ┌─────────────────────┐
-                    │ gpu_vllm.sh stop   │
+                    │ gpu_experiment.sh  │
+                   │      cleanup       │
                     └─────────────────────┘
                                │
                                ▼
@@ -1727,7 +1730,10 @@ High-level flow:
                       validate RAG service
                                │
                                ▼
-                  temporary GPU can be released
+               release plan + fresh approval
+                               │
+                               ▼
+                 release → verify → billing evidence
 
 <pre><code>
 The workflow forms a complete backend lifecycle:
@@ -2008,7 +2014,11 @@ Expected lifecycle:
         ↓
     stop the remote vLLM process on the GPU node
         ↓
-    GPU can be safely released
+    process termination is confirmed; this is not ECS release
+
+Use the session-based `cleanup` command to generate a release plan. ECS release
+additionally requires a fresh plan-bound approval and the independent `release`
+command; billing requires external settlement evidence.
 
 The stop workflow interprets the switch exit codes explicitly:
 
@@ -2030,6 +2040,33 @@ non-zero to report the regression. A non-zero stop exit together with
 a still-running GPU is therefore deliberate protection, not a broken
 shutdown.
 
+### Session Cleanup, approval, and release
+
+```bash
+bash gpu_experiment.sh cleanup --session gs-example
+
+# Generate once for this user interaction. A new conversation needs a new ID.
+export GPU_INTERACTION_ID=&quot;kimi-$(date -u +%Y%m%dT%H%M%SZ)-$$&quot;
+bash gpu_experiment.sh approve \
+  --session gs-example --confirm-instance i-example --plan-sha256 &lt;hash&gt;
+bash gpu_experiment.sh release \
+  --session gs-example --confirm-instance i-example --plan-sha256 &lt;hash&gt;
+bash gpu_experiment.sh verify-release --session gs-example
+</code></pre>
+
+
+`cleanup` checks experiment evidence, restores and validates DeepSeek, confirms
+vLLM termination, inventories supported resources, and creates a plan. It never
+calls StopInstance or DeleteInstance. `approve` is the explicit current-user
+authorization step; approval expires after 900 seconds by default and is invalid
+without an explicit interaction ID or in another interaction. `release`
+revalidates all guards and is the only DeleteInstance entry point. A successful
+API response must contain a RequestId and still does not prove final release.
+`verify-release` is the read-only recovery and final resource query. Covered
+resource verification is not an account-wide absence proof, and neither state
+proves billing termination. See `docs/GPU-REAL-CLOUD-ACCEPTANCE.md` before any
+real-cloud execution.
+
 
 ## 4. Experiment Data
 
@@ -2041,7 +2078,7 @@ Example:
 
 Experiment workloads are stored under:
 
-    benchmark/datasets/&lt;experiment_id&gt;/
+    benchmark/datasets/<experiment_id>/
 
 Example:
 
@@ -2068,13 +2105,13 @@ of appending runs to the existing experiment.
 
 Benchmark results are stored on the VPS under:
 
-    results/&lt;experiment_id&gt;/
+    results/<experiment_id>/
     ├── metadata.json               # experiment-level: model, GPU, vLLM version
-    └── &lt;run_id&gt;/
+    └── <run_id>/
         ├── status.json             # run lifecycle status (gpu_vllm.sh)
         ├── run_metadata.json       # seed, dataset SHA256, concurrency order
         ├── gpu.csv                 # per-second GPU monitoring samples
-        ├── concurrency_&lt;N&gt;/
+        ├── concurrency_<N>/
         │   ├── benchmark.json      # vllm bench serve result for concurrency N
         │   └── stdout.log
         └── rag/
@@ -2156,7 +2193,7 @@ the VPS workflow to the new vLLM endpoint.
 discover GPU node (aliyun CLI, exact Instance ID or legacy tag)
     → gpu/setup.sh
     → gpu/start_vllm.sh
-    → deploy/switch_vllm.sh vllm &lt;GPU_IP&gt;
+    → deploy/switch_vllm.sh vllm <GPU_IP>
     → deploy/test_rag.sh
 
 - PREPARE (`./gpu_vllm.sh prepare`)
@@ -2170,7 +2207,7 @@ for each pending run in the workload manifest:
     → benchmark/run_vllm_bench.sh (on the GPU node)
     → copy results back to VPS and validate them
     → benchmark/run_rag_bench.py (on the VPS)
-    → update results/&lt;experiment_id&gt;/&lt;run_id&gt;/status.json
+    → update results/<experiment_id>/<run_id>/status.json
 
 - STOP (`./gpu_vllm.sh stop`)
 deploy/switch_vllm.sh deepseek
@@ -2180,9 +2217,13 @@ deploy/switch_vllm.sh deepseek
     (regression failure still stops remote vLLM,
      but the stop command exits non-zero)
     → stop the remote vLLM process on the GPU node
-    → temporary GPU can be released
-</code></pre>
+    → process termination only; no ECS release is implied
 
+- SESSION CLEANUP / RELEASE (`./gpu_experiment.sh`)
+`cleanup` → review release plan → current-interaction `approve`
+    → guarded `release` → read-only `verify-release`
+    → external billing evidence
+```
 
 </details>
 
