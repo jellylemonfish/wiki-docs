@@ -877,6 +877,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#42-phase-4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 清理、审批与释放（Phase 4）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#5" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1328,6 +1339,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#42-phase-4" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        4.2 清理、审批与释放（Phase 4）
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#5" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1523,6 +1545,25 @@
 <li>历史结果缺少新字段时保留兼容警告，不补造 <code>config_sha256</code>、session ID、Git SHA 或 RAG metadata。</li>
 <li>Collect completed 不等于整台 ECS 可释放。后续 Cleanup 必须独立检查其他进程、GPU 使用、其他实验数据、hash mismatch、quarantine 和实际 Provider 状态。真实 GPU 待验收事项集中在 <code>fastapi-demo/docs/GPU-REAL-CLOUD-ACCEPTANCE.md</code>。</li>
 </ul>
+<h3 id="42-phase-4">4.2 清理、审批与释放（Phase 4）</h3>
+<pre><code class="language-bash">bash gpu_experiment.sh cleanup --session &lt;session-id&gt;
+bash gpu_experiment.sh approve --session &lt;session-id&gt; \
+  --confirm-instance &lt;instance-id&gt; --plan-sha256 &lt;hash&gt;
+bash gpu_experiment.sh release --session &lt;session-id&gt; \
+  --confirm-instance &lt;instance-id&gt; --plan-sha256 &lt;hash&gt;
+bash gpu_experiment.sh verify-release --session &lt;session-id&gt;
+</code></pre>
+<ul>
+<li>Cleanup 校验实验状态和进程，切回 DeepSeek，验证 RAG，停止 vLLM 并生成释放计划；<strong>不调用 StopInstance/DeleteInstance</strong>。</li>
+<li><code>gpu/stop_vllm.py</code> 核对 PID、boot ID 和进程启动时间，SIGTERM 后等待原进程组退出。PID 重用、kill 失败、超时或 worker 残留均阻断并保留现场。</li>
+<li>RAG 失败时可在 DeepSeek 已确认的前提下停止 vLLM，但记录 <code>cleanup_failed</code>，不得生成无条件可释放计划。</li>
+<li><code>approve</code> 只记录当前用户授权，审批具有唯一 approval ID、interaction ID 和有效期（默认 15 分钟）；过期或跨交互审批无效。<code>release</code> 必须同时满足精确 Instance ID、region、plan hash、有效审批、Provider/RAG/进程状态及未变化的资源指纹。</li>
+<li>Plan hash 使用确定性 JSON 规范化，实际 Benchmark/Collect run 状态也参与 hash。Release 前重新 preflight，资源事实、run 状态或验证证据变化会使旧 hash 失效。审批记录独立保存。</li>
+<li>DeleteInstance 接受请求只记为 <code>releasing</code> 和 RequestId；最终 NotFound 才记 released，已覆盖资源查询完成后才记 resources_verified。失败先 Verify，不盲目重试；无释放历史或 Delete 失败的 NotFound 均不能证明释放成功。</li>
+<li>ENI、云盘、EIP、快照只读查询，不自动删除。资源验证只声明已覆盖类型，不代表账号级无其他计费资源；同标签其他 ECS 的变化会阻止 resources_verified。</li>
+<li>云调用具有超时和异常记录。Billing 独立为 <code>unknown → pending_settlement → verified_external</code>，释放实例不等于计费终止。</li>
+</ul>
+<p>这四个概念必须分开：Terminate process、Stop instance、Release instance、Billing termination。当前未实现 StopInstance 自动化。</p>
 <h3 id="5">5. 后端切换契约与停止流程</h3>
 <h4 id="_1">切换的原子性与退出码</h4>
 <p><code>deploy/switch_vllm.sh</code> 现在是一次完整的事务，而不是简单的"改写 <code>.env</code> + 重启"：</p>
@@ -1616,8 +1657,14 @@ hashes with configurable concurrency. Phase 3 adds independently resumable
 `collect`, shared safe transfer for eager and independent collection, run-scoped
 process evidence, full-session mutual exclusion, source stability rechecks,
 SHA256 and metadata checks, semantic validation, and separate
-benchmark/collection states. Later phase boundaries remain unchanged until their
-respective implementations.
+benchmark/collection states. Phase 4 adds verified vLLM process termination,
+cleanup eligibility, resource inventories, hashed release plans with actual run
+state snapshots, time-limited interaction-bound approval, asynchronous release
+verification, and independent billing evidence. Cleanup never releases resources;
+release requires unexpired current-interaction approval, fresh preflight, and
+exact instance/plan binding. Resource verification explicitly states its coverage
+limits. Later phase boundaries remain unchanged until their respective
+implementations.
 
 Kimi or any other operator must not be the only state store. Session manifests,
 `events.jsonl`, experiment results, and cleanup reports live on the VPS or in the
