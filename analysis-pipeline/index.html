@@ -1206,14 +1206,14 @@
 
 
 <h1 id="benchmark-analysis">Benchmark 数据集分析管线：Analysis</h1>
-<p>在 <a href="../vllm/">GPU/vLLM 章节</a>中，第一轮实验 <code>qwen_a10_v1</code> 已经在 <code>results/</code> 下积累了一批原始 benchmark 数据：每个 run 的 <code>benchmark.json</code>、<code>gpu.csv</code>、RAG 请求级记录等。这些原始数据忠实但分散——回答"并发 4 时 p99 延迟是多少"需要人工翻多个 JSON。本节介绍的 <code>analysis/</code> 管线负责把这些原始结果转换成一份规范的、可被 pandas/duckdb 等工具直接分析的数据集。</p>
+<p>在 <a href="../vllm/">GPU/vLLM 章节</a>中，第一轮实验 <code>qwen_a10_v1</code> 已经在 <code>results/</code> 下积累了一批原始 benchmark 数据：每个 run 的 <code>benchmark.json</code>、<code>gpu.csv</code>、RAG 请求级记录等。这些原始数据忠实但分散——回答"并发 4 时 p99 延迟是多少"需要人工翻多个 JSON。本节介绍的一次性历史管线已归档到 <code>fastapi-demo/archive/qwen_a10_v1/</code>，负责把这些原始结果转换成一份规范的、可被 pandas/duckdb 等工具直接分析的数据集。它不属于通用实验编排，也不会被服务或新实验自动调用。</p>
 <p><em>Date: 2026-11-30</em></p>
 <blockquote>
 <p>相关章节：← <a href="../vllm/">GPU/vLLM 与推理 Benchmark</a></p>
 </blockquote>
 <hr />
 <h3 id="1">1. 两条流水线：构建与独立验收</h3>
-<p><code>analysis/</code> 下有两个入口脚本，分别承担"构建"和"验收"两个角色：</p>
+<p>归档目录下有两个入口脚本，分别承担"构建"和"验收"两个角色：</p>
 <ul>
 <li><strong><code>build_dataset.py</code></strong>：从 <code>results/&lt;experiment_id&gt;/</code> 与 <code>benchmark/datasets/&lt;experiment_id&gt;/</code> 的原始 JSON/CSV 构建规范数据集，输出到 <code>derived/&lt;experiment_id&gt;/</code>。它对全部输入<strong>只读</strong>，输出是确定性的（相同输入产生相同结果），发布时先写入暂存目录再原子替换，避免半成品数据集被下游读到。</li>
 <li><strong><code>validate_dataset.py</code></strong>：独立验收。它用一套与 <code>build_dataset.py</code> <strong>不共享任何解析代码</strong>的实现，直接从原始输入重新计算参考值并逐项比对——这样构建侧的同类变换 bug 不可能在两侧同时通过。退出码 0 表示全部 BLOCKER 级检查通过，报告写入 <code>derived/&lt;experiment&gt;/independent_validation_report.json</code>。</li>
@@ -1264,8 +1264,11 @@
 </tbody>
 </table>
 <h3 id="3">3. 依赖与边界</h3>
-<p>分析管线的唯一额外依赖是 <code>pyarrow</code>，单独固定在 <code>requirements-analysis.txt</code> 中，并要求以 <code>--no-deps</code> 方式安装，避免扰动服务环境的依赖树：</p>
-<pre><code class="language-bash">.venv/bin/python -m pip install --no-deps -r requirements-analysis.txt
+<p>分析管线的唯一额外依赖是 <code>pyarrow</code>，单独固定在归档目录的 <code>requirements.txt</code> 中，并要求以 <code>--no-deps</code> 方式安装，避免扰动服务环境的依赖树：</p>
+<pre><code class="language-bash">cd fastapi-demo
+.venv/bin/python -m pip install --no-deps -r archive/qwen_a10_v1/requirements.txt
+.venv/bin/python archive/qwen_a10_v1/build_dataset.py --check-only
+.venv/bin/python archive/qwen_a10_v1/validate_dataset.py
 </code></pre>
 <p>需要注意的边界：</p>
 <ul>

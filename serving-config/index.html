@@ -1271,13 +1271,13 @@
 <li><strong>不引入配置框架</strong>。三个文件、十余个变量，pydantic-settings 之类的框架收益不抵成本；</li>
 <li><strong><code>.env</code> 与 <code>.env.gpu</code> 不入库</strong>（含节点特定值与密钥），入库的是模板与实验快照；</li>
 <li><strong>benchmark 脚本只读生效配置、绝不写</strong>。它们把已加载的变量原样写进 JSON，不改变任何数据流；</li>
-<li><strong>启动时快照优先于事后读取</strong>。<code>gpu/start_vllm.sh</code> 在启动 vLLM 前原子写入 <code>serving_snapshot.json</code>（PID + boot ID + 进程启动时间绑定具体服务实例，同时记录 <code>.env.gpu</code> 的 SHA256），benchmark 的连接参数与配置记录取自这份快照而不是重新读取 <code>.env.gpu</code>——这样启动之后的手工修改不会被误当成实验时的生效配置。</li>
+<li><strong>启动时快照优先于事后读取</strong>。<code>gpu/start_vllm.sh</code> 在启动 vLLM 前原子写入 schema 2 <code>serving_snapshot.json</code>，以 Session 和精确 Instance ID 绑定服务，同时记录 <code>.env.gpu</code> 的 SHA256；systemd unit 管理实际进程。Benchmark 的连接参数与配置记录取自快照而不是重新读取 <code>.env.gpu</code>，启动后的手工修改不会被误当成实验时的生效配置。</li>
 </ul>
 <h3 id="3-provider">3. Provider 抽象与配置固化时机</h3>
 <p>如 <a href="../llm-api/">LLM API 章节</a>所述，<code>rag/llm.py</code> 由 <code>LLM_PROVIDER</code> 在 <strong>import 时</strong> 固化后端选择与模型名，进程存活期间修改 <code>.env</code> 不会生效。这不是偷懒，而是当前架构的明确边界：切换后端 = 原子改写 <code>.env</code> + 重启服务（完整契约见 <a href="../vllm/">GPU/vLLM 章节</a>第 5 节）。</p>
 <p>同时，<code>llm.py</code> 提供 <code>get_llm_config()</code> 只读接口返回当前生效的 <code>{provider, model, base_url}</code>（URL 已脱敏，不含 API key）。它目前没有任何调用方——这是有意保留的接缝：如果未来实现按请求级的动态路由，路由层可以通过它读取配置并按请求构造 client，而本轮 <code>call_llm()</code> 的签名与行为完全不变。</p>
 <h3 id="4">4. 当前验收边界</h3>
-<p>为了避免把"代码完成"误读成"生产已验证"，这里明确记录各项机制的验证状态（2026-11-30）：</p>
+<p>为了避免把"代码完成"误读成"生产已验证"，这里明确记录各项机制的验证状态（2026-11-30；入口和 serving 身份描述于 2026-12-14 更新）：</p>
 <table>
 <thead>
 <tr>
@@ -1304,11 +1304,11 @@
 </tr>
 <tr>
 <td>vLLM 版本 pin 机制</td>
-<td>机制完成（安装前拒绝非 <code>==</code> 声明、安装后与启动前两次比对）；<strong>精确 pin 值待 GPU 实测后填写</strong>，填写前 <code>gpu_vllm.sh start</code> 按预期 fail-fast</td>
+<td>机制完成（安装前拒绝非 <code>==</code> 声明、安装后与启动前两次比对）；<strong>精确 pin 值待 GPU 实测后填写</strong>，填写前 <code>bash gpu_experiment.sh prepare --session &lt;session-id&gt;</code> 按预期 fail-fast</td>
 </tr>
 </tbody>
 </table>
-<p>未解决的主要债务包括：vLLM 以外依赖（<code>modelscope</code>、<code>ninja</code>、<code>uv</code> 及传递依赖）未锁定；<code>VLLM_USE_MODELSCOPE</code> 仍是 vLLM 进程隐式消费的配置通道（已随启动快照记录，是否显式化未定）；GPU 实例的自动释放/看门狗未实现。完整清单与证据边界见上述两份 P1 档案。</p>
+<p>未解决的主要债务包括：vLLM 以外依赖（<code>modelscope</code>、<code>ninja</code>、<code>uv</code> 及传递依赖）未锁定；<code>VLLM_USE_MODELSCOPE</code> 仍是 vLLM 进程隐式消费的配置通道（已随启动快照记录，是否显式化未定）；GPU 实例自动看门狗未实现，释放仍需当前交互的显式审批。真实环境边界见 <code>GPU-REAL-CLOUD-ACCEPTANCE.md</code>，历史清单与证据见上述两份 P1 档案。</p>
 
 
 

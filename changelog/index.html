@@ -1163,6 +1163,13 @@
 
 <h1 id="_1">更新日志</h1>
 <h2 id="2026">2026</h2>
+<p><strong>v0.06</strong> <em>Date 2026-12-14</em></p>
+<ol>
+<li>统一 GPU 实验状态与入口：<code>session.json</code> 成为权威状态源，<code>gpu_experiment.sh</code> 收敛为唯一公共入口，删除旧双入口和重复编排。</li>
+<li>强化生命周期管理：Session 使用 <code>flock</code>，远端 vLLM 使用 systemd unit；补齐远程超时，采集失败不再阻止安全停止，Stopped 实例可经审批释放。</li>
+<li>将 <code>qwen_a10_v1</code> 一次性分析脚本及独立依赖归档到 <code>archive/qwen_a10_v1/</code>，测试转向身份、状态、文件完整性和故障恢复等关键行为。</li>
+<li>标准本地测试与公共入口端到端链路通过；真实云、真实 GPU、生产 systemd 和计费仍待实机验收。</li>
+</ol>
 <p><strong>V0.01</strong> <em>Date 2026-08-30 16:11:58</em></p>
 <p>公开了工程文档站，并把github workflow的实践笔记更新进mkdocs章节。重写了linux章节。更新了简历。</p>
 <p><strong>v0.02</strong> <em>Date 2026-09-03 18:30:22</em></p>
