@@ -1310,9 +1310,9 @@ shien@infra01:/etc/nginx/sites-available$ sudo systemctl reload nginx
 <p>在 GitHub Actions中，一个完整的自动化流程通常被称为<code>workflow</code>。一个<code>workflow</code>可以包含一个或多个<code>job</code>，而每个<code>job</code>又由多个依次执行的<code>step</code>组成。GitHub会为job提供一个 runner，也就是实际执行这些命令的运行环境。比如，在我们的<code>deploy-wiki.yml</code>中，<code>ubuntu-22.04</code>就表示这个部署任务会运行在 GitHub 提供的 Ubuntu Runner上。</p>
 <p>现在再回到我们这次部署动作的需求上。我们的需求本质是：</p>
 <ol>
-<li>在每次提交到<code>ai-infra</code>私人仓库的commit中，如果变化涉及到<code>wiki-docs/**</code>，其中的<code>wiki-docs</code>文件夹内的内容和更改会往另一个公开仓库<code>wiki-docs</code>push</li>
-<li><code>wiki-docs</code>公开仓库pull到更新内容后，再执行<code>mkdocs build</code>指令，将所有<code>.md</code>文件和<code>mkdocs.yml</code>渲染成<code>html</code>静态网站</li>
-<li>渲染完成后，再push到<code>wiki-docs</code>仓库的<code>main</code>分支，通过github page功能，将网站挂靠在github.com下</li>
+<li>每次提交到<code>ai-infra</code>私人仓库的<code>main</code>分支时，如果变化涉及<code>wiki-docs/**</code>或发布 Workflow，就触发 GitHub Actions。</li>
+<li>私仓的 runner 扫描公开 Markdown 中的敏感信息，再执行<code>mkdocs build --strict</code>，将所有<code>.md</code>文件和<code>mkdocs.yml</code>渲染成<code>html</code>静态网站。</li>
+<li>渲染完成后，将<code>site/</code>同步到公开的<code>wiki-docs</code>仓库并push到<code>main</code>分支，通过 GitHub Pages 发布网站。</li>
 </ol>
 <p>所以，通过拆解整个工作流，我们能够意识到我们需要一个跨仓库的权限凭证，让位于<code>ai-infra</code>仓库的github action workflow有对<code>wiki-docs</code>仓库的读写能力。所以，我们的第一步是生成这个凭证，在Github语境中，这个凭证名为Personal Access Token。</p>
 <ol>
@@ -1347,6 +1347,9 @@ jobs:
       - name: Install dependencies
         run: pip install mkdocs-material
 
+      - name: Check public documentation
+        run: python wiki-docs/check_docs.py
+
       - name: Build mkdocs
         working-directory: wiki-docs
         run: mkdocs build --strict
@@ -1379,7 +1382,8 @@ jobs:
 
 </code></pre>
 <ul>
-<li>【为什么构建使用 <code>--strict</code>】MkDocs 的导航、内部链接等问题通常以 warning 报告；strict 模式把这些 warning 视为构建失败，避免公开站带着已知结构问题发布。它只在既有 Wiki 发布 Workflow 中生效，不是针对每次代码提交的文档门禁。</li>
+<li>【为什么先运行 <code>check_docs.py</code>】这个脚本只扫描公开 Markdown 中可能的访问令牌和未经批准的 Tailscale 主机，防止明显的敏感信息进入公开仓库。文章是否准确仍由写作者对照实现判断，不另设代码快照或关键字的同步检查。</li>
+<li>【为什么构建使用 <code>--strict</code>】MkDocs 的导航、内部链接等问题通常以 warning 报告；strict 模式把这些 warning 视为构建失败，避免公开站带着已知结构问题发布。它只在触及 Wiki 或发布 Workflow 时运行，不检查无关的代码提交。</li>
 <li>【<code>actions/checkout@v4</code> 和 <code>actions/setup-python@v5</code> 】这些是官方已经封装好的自动化动作，我们通过<code>uses:</code>来调用。<code>actions/checkout@v4</code>指的是：使用名为checkout的action的 第四个主版本。<code>actions/setup-python@v5</code>也是同理。不过，Action也会随着Github的维护持续升级，新项目应该参考官方文档选择当前稳定版本。</li>
 <li>【<code>41898282+github-actions[bot]@users.noreply.github.com</code>】这个是GitHub Actions官方bot常用的noreply邮箱，用来给自动提交设置commit author。</li>
 <li>【为什么每一次commit都要配一次<code>pip install mkdocs-material</code>】Github Actions的每一次workflow都会从一台全新的runner开始，它本身就是一个临时环境。在任务结束之后，虚拟机都会被丢弃；所以我们在action文档里都要安装一次依赖。当然，我们其实可以通过<code>pip cache</code>和构造<code>wiki-docs/requirement.txt</code>组合配置python package 缓存。除此之外，Github也的确除了action runner之外还提供了action cache的工具，如何配置详见<a href="https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#managing-caches">官方文档</a>。但目前我们依赖并不算重，我就没有把设置做的这么麻烦。</li>
